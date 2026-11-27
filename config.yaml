@@ -10,7 +10,7 @@ display_timezone_label: "IST"
 
 # ---- Models / APIs ----
 claude_model: "claude-sonnet-5-5"
-graph_api_host: "graph.facebook.com"   # use "graph.instagram.com" if your token is from "Instagram Login"
+graph_api_host: "graph.instagram.com"   # Instagram Login token (use "graph.facebook.com" for Facebook Login)
 graph_api_version: "v23.0"
 image_host: "github"                   # "github" (public repo) or "imgbb"
 
