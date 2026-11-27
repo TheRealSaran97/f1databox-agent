@@ -1,0 +1,30 @@
+# ---- Account ----
+handle: "@f1.databox"
+account_description: "a Formula 1 data page. Every post is a clean, stat-driven graphic that tells one story from the numbers: results, title fights, teammate battles, streaks."
+voice: "sharp, confident, data-nerd energy. Short lines. Lets numbers do the talking. Light banter, never toxic toward drivers or fans."
+hashtags_per_post: 15
+
+# Times on race-preview cards are shown in this zone
+display_timezone: "Asia/Kolkata"
+display_timezone_label: "IST"
+
+# ---- Models / APIs ----
+claude_model: "claude-sonnet-5-5"
+graph_api_host: "graph.facebook.com"   # use "graph.instagram.com" if your token is from "Instagram Login"
+graph_api_version: "v23.0"
+image_host: "github"                   # "github" (public repo) or "imgbb"
+
+# ---- Team colours on the cards (keyed by API constructorId; edit freely) ----
+team_colours:
+  mercedes: "#27F4D2"
+  red_bull: "#3671C6"
+  ferrari: "#E8002D"
+  mclaren: "#FF8000"
+  aston_martin: "#229971"
+  alpine: "#0093CC"
+  williams: "#64C4FF"
+  rb: "#6692FF"
+  haas: "#B6BABD"
+  sauber: "#52E252"
+  audi: "#BB0A30"
+  cadillac: "#C9B37E"

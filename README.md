@@ -1,0 +1,65 @@
+# f1.databox: Autonomous Instagram Agent
+
+Every day, with no human involved, the agent:
+
+1. **Pulls live F1 data** (results, standings, qualifying, schedule, circuit history) from the free Jolpica-F1 API.
+2. **Decides what to post:**
+   - **The day after a race:** the race result card (top 10, positions gained or lost, fastest lap).
+   - **In race week (up to 3 days before):** a race preview with a countdown, session times in IST and past winners at the circuit.
+   - **On other days:** Claude picks the strongest story from the drivers' or constructors' standings, teammate qualifying head-to-heads, or a stat spotlight (wins, poles, podiums, DNFs, places gained, and more). It never repeats an angle it used recently.
+3. **Writes it:** the headline, caption, hook question and hashtags, using **only numbers from the data**. An automatic checker rejects anything else and makes it rewrite.
+4. **Designs the card** in the f1.databox style (dark background, team colours, condensed headlines).
+5. **Publishes** to Instagram through the official Graph API and logs it in `history.json`.
+
+The cards use no F1 logos, team logos or photos, only data and team colours, which keeps the page clear of copyright strikes.
+
+## One-time setup
+
+Visual guide: [Step 1](docs/setup/setup_step_1.png) · [Step 2](docs/setup/setup_step_2.png) · [Step 3](docs/setup/setup_step_3.png) · [Step 4](docs/setup/setup_step_4.png)
+ (about 30 minutes)
+
+### 1. Instagram account
+- Switch your Instagram to a **Professional account** (Business or Creator): *Settings → Account type and tools*.
+
+### 2. Get API access (Meta)
+1. Go to <https://developers.facebook.com> → **My Apps → Create App** → use case **"Manage messaging & content on Instagram"** (Instagram API with Instagram Login).
+2. In the app, open **Instagram → API setup with Instagram login** → **Add account** and log in with your Instagram.
+3. Generate an **access token** with the permissions `instagram_business_basic` and `instagram_business_content_publish`.
+4. Copy the **token** and your **Instagram user ID** (both are shown on that page).
+5. In `config.yaml`, set `graph_api_host: "graph.instagram.com"`.
+
+*(Alternative: if you link Instagram to a Facebook Page and use Facebook Login, keep `graph.facebook.com`. A **System User token** from Business Settings never expires.)*
+
+### 3. Claude API key
+Create one at <https://console.anthropic.com> → **API Keys**. Daily cost is a fraction of a cent.
+
+### 4. Put it on GitHub
+1. Create a new **public** repository and upload all these files. It has to be public so Instagram can fetch the image; if you want it private, see "Private repo" below.
+2. Go to **Settings → Secrets and variables → Actions → New repository secret** and add:
+   - `ANTHROPIC_API_KEY`
+   - `IG_USER_ID`
+   - `IG_ACCESS_TOKEN`
+3. Go to **Settings → Actions → General → Workflow permissions** and choose **Read and write**.
+
+### 5. Make it yours
+Edit `config.yaml` to change the voice, hashtag count, timezone or team colours.
+
+### 6. Test, then go live
+- **Actions tab → Daily Instagram post → Run workflow** publishes one post immediately.
+- After that it posts automatically every day at **7:07 PM IST**. To change the time, edit the `cron` line in `.github/workflows/daily-post.yml` (it uses UTC).
+
+To preview locally without posting, run:
+```bash
+pip install -r requirements.txt
+export ANTHROPIC_API_KEY=...
+python agent.py --dry-run     # writes posts/<date>.jpg and prints the caption
+```
+
+---
+
+## Good to know
+- **Private repo:** set `image_host: "imgbb"` in `config.yaml` and add an `IMGBB_API_KEY` secret (free from <https://api.imgbb.com>).
+- **Token expiry:** Instagram Login tokens last 60 days. The workflow refreshes yours daily so it stays alive. If posting ever fails with error 190, generate a new token and update the secret.
+- **Safety:** the agent skips the run if it already posted today, retries on API hiccups, and keeps every image and caption in `posts/` as an audit trail.
+- **Limits:** Instagram allows 100 API posts per 24 hours, so one a day is well within that.
+- **Failures:** GitHub emails you when a workflow fails.

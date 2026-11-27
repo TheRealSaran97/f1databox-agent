@@ -1,0 +1,50 @@
+name: Daily Instagram post
+
+on:
+  schedule:
+    - cron: "37 13 * * *"   # 13:37 UTC = 7:07 PM IST every day (edit to taste)
+  workflow_dispatch: {}      # lets you trigger a post manually from the Actions tab
+
+permissions:
+  contents: write            # to save images + history.json back to the repo
+
+concurrency: daily-post
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: |
+          git config user.name "insta-agent"
+          git config user.email "insta-agent@users.noreply.github.com"
+      - name: Run agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
+        run: python agent.py
+      - name: Save history
+        if: always()
+        run: |
+          git add -A posts history.json || true
+          git commit -m "Post log $(date -u +%F)" || echo "nothing to commit"
+          git push || true
+
+  refresh-token:             # keeps the long-lived token alive (they expire after 60 days)
+    if: github.event.schedule == '37 13 * * *'
+    runs-on: ubuntu-latest
+    needs: post
+    steps:
+      - name: Refresh Instagram token (Instagram Login tokens only)
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: |
+          curl -s -G "https://graph.instagram.com/refresh_access_token" \
+            --data-urlencode "grant_type=ig_refresh_token" \
+            --data-urlencode "access_token=$IG_ACCESS_TOKEN" -o /dev/null -w "%{http_code}\n" || true
