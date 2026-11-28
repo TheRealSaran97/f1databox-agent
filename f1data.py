@@ -32,7 +32,7 @@ def _all_races(path, key):
     while True:
         md = _get(path, offset=offset)
         for race in md["RaceTable"]["Races"]:
-            rnd = int(race["round"])
+            rnd = (int(race["season"]), int(race["round"]))  # season too: circuit history spans years
             if rnd not in races:
                 races[rnd] = {**race, key: []}
             races[rnd][key].extend(race.get(key, []))
