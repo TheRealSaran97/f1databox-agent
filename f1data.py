@@ -203,6 +203,22 @@ def snapshot(today=None):
             nxt["history"] = circuit_winners(nxt["circuit_id"])
         except Exception:
             nxt["history"] = None
+    # Results from the current race weekend (for instant posts)
+    weekend = {}
+    for wk in ([nxt] if nxt else []) + ([{"season": str(season), "round": lr["round"]}] if lr else []):
+        key = (int(wk["season"]), int(wk["round"]))
+        if key in weekend:
+            continue
+        weekend[key] = True
+        try:
+            q = qualifying_result(*key)
+            sp = sprint_result(*key)
+        except Exception:
+            q = sp = None
+        if q and "qualifying" not in weekend:
+            weekend["qualifying"] = q
+        if sp and "sprint" not in weekend:
+            weekend["sprint"] = sp
     drivers, h2h, rounds_done = season_stats(season)
     cons = constructor_standings(season)
     for table in (standings, cons):  # precomputed gaps so the writer never does arithmetic
@@ -220,4 +236,72 @@ def snapshot(today=None):
         "rounds_remaining": max(0, total_rounds - rnd),
         "season_stats": drivers,
         "teammate_quali_h2h": h2h,
+        "latest_qualifying": weekend.get("qualifying"),
+        "latest_sprint": weekend.get("sprint"),
     }
+
+
+# --------------------------------------------------------------------------- session results (instant posts)
+def _classification(rows, key_time="Time"):
+    out = []
+    for x in rows:
+        out.append({"pos": int(x["position"]), "name": _name(x["Driver"]), "code": x["Driver"].get("code", ""),
+                    "team": x["Constructor"]["name"], "team_id": x["Constructor"]["constructorId"],
+                    "grid": int(x.get("grid", 0) or 0), "points": float(x.get("points", 0)),
+                    "status": x.get("status", ""), "time": x.get(key_time, {}).get("time", x.get("status", "")),
+                    "fastest_lap": x.get("FastestLap", {}).get("rank") == "1"})
+    return out
+
+
+def qualifying_result(season, rnd):
+    races = _get(f"{season}/{rnd}/qualifying")["RaceTable"]["Races"]
+    if not races or not races[0].get("QualifyingResults"):
+        return None
+    r = races[0]
+    rows = []
+    for q in r["QualifyingResults"]:
+        best = q.get("Q3") or q.get("Q2") or q.get("Q1") or ""
+        rows.append({"pos": int(q["position"]), "name": _name(q["Driver"]), "code": q["Driver"].get("code", ""),
+                     "team": q["Constructor"]["name"], "team_id": q["Constructor"]["constructorId"],
+                     "time": best, "session": "Q3" if q.get("Q3") else ("Q2" if q.get("Q2") else "Q1")})
+    pole = _secs(rows[0]["time"])
+    for row in rows:
+        s = _secs(row["time"])
+        row["gap"] = "POLE" if row["pos"] == 1 else (f"+{s - pole:.3f}" if s and pole and row["session"] == "Q3" else row["session"])
+    return {"season": r["season"], "round": int(r["round"]), "race": r["raceName"], "date": r["date"], "results": rows}
+
+
+def sprint_result(season, rnd):
+    races = _get(f"{season}/{rnd}/sprint")["RaceTable"]["Races"]
+    if not races or not races[0].get("SprintResults"):
+        return None
+    r = races[0]
+    return {"season": r["season"], "round": int(r["round"]), "race": r["raceName"], "date": r["date"],
+            "results": _classification(r["SprintResults"])}
+
+
+def _secs(t):
+    try:
+        m, s = t.split(":") if ":" in t else ("0", t)
+        return int(m) * 60 + float(s)
+    except (ValueError, AttributeError):
+        return None
+
+
+def on_this_day(today):
+    """Past Grands Prix held on today's calendar date, with their podiums."""
+    md, races, offset = today.strftime("-%m-%d"), [], 0
+    while True:
+        page = _get("races", offset=offset)
+        races += [r for r in page["RaceTable"]["Races"] if r["date"].endswith(md) and int(r["season"]) < today.year]
+        offset += int(page["limit"])
+        if offset >= int(page["total"]):
+            break
+    out = []
+    for r in races:
+        res = _get(f"{r['season']}/{r['round']}/results", limit=3)["RaceTable"]["Races"]
+        if res and res[0].get("Results"):
+            out.append({"season": r["season"], "race": r["raceName"], "circuit": r["Circuit"]["circuitName"],
+                        "country": r["Circuit"]["Location"]["country"], "years_ago": today.year - int(r["season"]),
+                        "podium": _classification(res[0]["Results"][:3])})
+    return out

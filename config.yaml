@@ -4,6 +4,29 @@ account_description: "a Formula 1 data page. Every post is a clean, stat-driven 
 voice: "sharp, confident, data-nerd energy. Short lines. Lets numbers do the talking. Light banter, never toxic toward drivers or fans."
 hashtags_per_post: 15
 
+# ---- When to post ----
+daily_post_hour: 19        # one regular post per day, at/after this hour (display_timezone)
+max_posts_per_day: 4       # safety cap (results + daily)
+# Results (qualifying, sprint, race) are posted as soon as the data is published, any time of day.
+
+# ---- Format per post type: reel | carousel | image ----
+# Reels reach the most new people; carousels get the most saves and engagement.
+# If a Reel or carousel fails for any reason, the agent falls back to a single image.
+formats:
+  race_result: reel
+  qualifying_result: reel
+  sprint_result: carousel
+  race_preview: carousel
+  driver_standings: carousel
+  constructor_standings: reel
+  head_to_head: carousel
+  stat_spotlight: reel
+  on_this_day: image
+
+# Optional background music for Reels: put a royalty-free .mp3 in the repo (e.g. audio/track.mp3)
+# and set its path here. Leave empty for silent Reels.
+reel_audio: ""
+
 # Times on race-preview cards are shown in this zone
 display_timezone: "Asia/Kolkata"
 display_timezone_label: "IST"

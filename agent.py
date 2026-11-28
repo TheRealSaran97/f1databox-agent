@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 import requests
+from zoneinfo import ZoneInfo
 import yaml
 
 import design
@@ -34,27 +35,55 @@ def log(msg):
 
 
 # --------------------------------------------------------------------------- 1. DECIDE
-def candidates(snap, history):
-    """Return (post types allowed today, reason). Time-critical posts take priority."""
-    season, rnd = snap["season"], snap["round"]
+EVENT_TYPES = ("race_result", "sprint_result", "qualifying_result")
+CLAUDE_TYPES = {"race_result", "race_preview", "driver_standings", "constructor_standings", "head_to_head", "stat_spotlight"}
+
+
+def plan(cfg, snap, history, now):
+    """Decide what (if anything) to post on this run.
+
+    Instant posts: race / sprint / qualifying results as soon as the data is published.
+    Daily post: one regular post per day, at or after daily_post_hour (local time).
+    Returns (types, reason, kind) or (None, reason, None).
+    """
+    today = now.date().isoformat()
+    season = snap["season"]
     done = {(h["post_type"], h.get("season"), h.get("round")) for h in history}
+    todays = [h for h in history if h["date"] == today]
+    if len(todays) >= cfg.get("max_posts_per_day", 4):
+        return None, "daily post cap reached", None
     lr, nx = snap["last_race"], snap["next_race"]
 
+    # Instant: race result
     if lr and snap["days_since_last_race"] is not None and snap["days_since_last_race"] <= 2 \
             and ("race_result", season, lr["round"]) not in done:
-        return ["race_result"], f"{lr['race']} finished {snap['days_since_last_race']} day(s) ago"
-    if nx and 0 <= nx["days_to_race"] <= 3 and ("race_preview", int(nx["season"]), nx["round"]) not in done:
-        return ["race_preview"], f"{nx['race']} is in {nx['days_to_race']} day(s)"
+        return ["race_result"], f"{lr['race']} result is out", "event"
+    # Instant: sprint / qualifying for the coming race (skip once that race is over)
+    upcoming_round = nx["round"] if nx and int(nx["season"]) == season else None
+    sp = snap.get("latest_sprint")
+    if sp and sp["round"] == upcoming_round and ("sprint_result", season, sp["round"]) not in done:
+        return ["sprint_result"], f"{sp['race']} sprint result is out", "event"
+    q = snap.get("latest_qualifying")
+    if q and q["round"] == upcoming_round and ("qualifying_result", season, q["round"]) not in done:
+        return ["qualifying_result"], f"{q['race']} qualifying result is out", "event"
 
+    # Daily post
+    if any(h["date"] == today and h.get("kind", "daily") == "daily" for h in history):
+        return None, "today's daily post is already done", None
+    if now.hour < cfg.get("daily_post_hour", 19):
+        return None, f"waiting for {cfg.get('daily_post_hour', 19)}:00 for the daily post", None
+    if nx and 0 <= nx["days_to_race"] <= 3 and ("race_preview", int(nx["season"]), nx["round"]) not in done:
+        return ["race_preview"], f"{nx['race']} is in {nx['days_to_race']} day(s)", "daily"
+    rnd = snap["round"]
     recent_types = [h["post_type"] for h in history[-3:]]
-    pool = []
-    for t in ("driver_standings", "constructor_standings", "head_to_head"):
-        if (t, season, rnd) not in done and t not in recent_types:
-            pool.append(t)
+    pool = [t for t in ("driver_standings", "constructor_standings", "head_to_head")
+            if (t, season, rnd) not in done and t not in recent_types]
     if not snap["teammate_quali_h2h"] and "head_to_head" in pool:
         pool.remove("head_to_head")
-    pool.append("stat_spotlight")  # always available
-    return pool, "regular day: choose the most interesting angle"
+    if "on_this_day" not in [h["post_type"] for h in history[-5:]]:
+        pool.append("on_this_day")
+    pool.append("stat_spotlight")
+    return pool, "regular day: pick the freshest angle", "daily"
 
 
 def unused_metrics(history):
@@ -153,113 +182,204 @@ Call create_post."""
     raise RuntimeError("Writer kept using numbers that are not in the data.")
 
 
-# --------------------------------------------------------------------------- 3. HOST + 4. PUBLISH
-def host_image(cfg, path):
+# --------------------------------------------------------------------------- 3. HOST
+def host_files(cfg, paths):
+    """Make files publicly reachable so Instagram can fetch them. Returns URLs."""
     if cfg["image_host"] == "imgbb":
-        r = requests.post("https://api.imgbb.com/1/upload",
-                          data={"key": os.environ["IMGBB_API_KEY"],
-                                "image": base64.b64encode(path.read_bytes()).decode()}, timeout=60)
-        r.raise_for_status()
-        return r.json()["data"]["url"]
+        urls = []
+        for path in paths:
+            r = requests.post("https://api.imgbb.com/1/upload",
+                              data={"key": os.environ["IMGBB_API_KEY"],
+                                    "image": base64.b64encode(path.read_bytes()).decode()}, timeout=60)
+            r.raise_for_status()
+            urls.append(r.json()["data"]["url"])
+        return urls
     repo = os.environ["GITHUB_REPOSITORY"]
     branch = os.environ.get("GITHUB_REF_NAME", "main")
-    rel = path.relative_to(ROOT).as_posix()
-    for cmd in (["git", "add", rel], ["git", "commit", "-m", f"Add image {path.name}"], ["git", "push"]):
-        subprocess.run(cmd, cwd=ROOT, check=True)
-    url = f"https://raw.githubusercontent.com/{repo}/{branch}/{rel}"
-    for _ in range(12):
-        if requests.head(url, timeout=20).status_code == 200:
-            return url
-        time.sleep(5)
-    raise RuntimeError(f"Image never became reachable at {url} (is the repo public?)")
+    rels = [p.relative_to(ROOT).as_posix() for p in paths]
+    subprocess.run(["git", "add", *rels], cwd=ROOT, check=True)
+    subprocess.run(["git", "commit", "-m", f"Add media {paths[0].stem}"], cwd=ROOT, check=True)
+    for attempt in range(3):
+        if subprocess.run(["git", "push"], cwd=ROOT).returncode == 0:
+            break
+        subprocess.run(["git", "pull", "--rebase"], cwd=ROOT)
+    urls = [f"https://raw.githubusercontent.com/{repo}/{branch}/{rel}" for rel in rels]
+    for url in urls:
+        for _ in range(12):
+            if requests.head(url, timeout=20).status_code == 200:
+                break
+            time.sleep(5)
+        else:
+            raise RuntimeError(f"Media never became reachable at {url} (is the repo public?)")
+    return urls
 
 
-def publish(cfg, image_url, caption):
-    base = f"https://{cfg['graph_api_host']}/{cfg['graph_api_version']}"
-    token = os.environ["IG_ACCESS_TOKEN"]
+# --------------------------------------------------------------------------- 4. PUBLISH
+class Instagram:
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.base = f"https://{cfg['graph_api_host']}/{cfg['graph_api_version']}"
+        self.token = os.environ["IG_ACCESS_TOKEN"]
+        self.uid = os.environ.get("IG_USER_ID", "").strip()
+        if not self.uid:  # Unified login tokens: discover the Instagram account shared with the app
+            accounts = self.call("GET", "me/assigned_instagram_accounts").get("data", [])
+            if not accounts:
+                raise RuntimeError("Token has no Instagram account assigned. Re-generate it for your account.")
+            wanted = cfg["handle"].lstrip("@").lower()
+            match = [a for a in accounts if str(a.get("username", "")).lower() == wanted]
+            self.uid = (match or accounts)[0]["id"]
 
-    def call(method, url, **params):
-        params["access_token"] = token
-        r = requests.request(method, url, params=params if method == "GET" else None,
-                             data=params if method == "POST" else None, timeout=60)
+    def call(self, method, path, **params):
+        params["access_token"] = self.token
+        r = requests.request(method, f"{self.base}/{path}", params=params if method == "GET" else None,
+                             data=params if method == "POST" else None, timeout=120)
         if not r.ok:
             raise RuntimeError(f"Instagram API error {r.status_code}: {r.text}")
         return r.json()
 
-    uid = os.environ.get("IG_USER_ID", "").strip()
-    if not uid:  # Unified login tokens: discover the Instagram account shared with the app
-        accounts = call("GET", f"{base}/me/assigned_instagram_accounts").get("data", [])
-        if not accounts:
-            raise RuntimeError("Token has no Instagram account assigned. Re-generate it for @f1.databox.")
-        wanted = cfg["handle"].lstrip("@").lower()
-        match = [a for a in accounts if str(a.get("username", "")).lower() == wanted]
-        uid = (match or accounts)[0]["id"]
-        log(f"Using Instagram account id {uid}")
-    container = call("POST", f"{base}/{uid}/media", image_url=image_url, caption=caption)["id"]
-    for _ in range(30):
-        status = call("GET", f"{base}/{container}", fields="status_code").get("status_code")
-        if status == "FINISHED":
-            break
-        if status in ("ERROR", "EXPIRED"):
-            raise RuntimeError(f"Container failed: {status}")
-        time.sleep(5)
-    media_id = call("POST", f"{base}/{uid}/media_publish", creation_id=container)["id"]
-    link = call("GET", f"{base}/{media_id}", fields="permalink").get("permalink", "")
-    return media_id, link
+    def wait(self, container, minutes=10):
+        for _ in range(minutes * 6):
+            st = self.call("GET", container, fields="status_code,status")
+            if st.get("status_code") == "FINISHED":
+                return
+            if st.get("status_code") in ("ERROR", "EXPIRED"):
+                raise RuntimeError(f"Container {container} failed: {st}")
+            time.sleep(10)
+        raise RuntimeError(f"Container {container} still processing after {minutes} min")
+
+    def publish(self, container):
+        self.wait(container)
+        media_id = self.call("POST", f"{self.uid}/media_publish", creation_id=container)["id"]
+        link = self.call("GET", media_id, fields="permalink").get("permalink", "")
+        return media_id, link
+
+    def image(self, url, caption):
+        return self.publish(self.call("POST", f"{self.uid}/media", image_url=url, caption=caption)["id"])
+
+    def carousel(self, urls, caption):
+        children = []
+        for url in urls[:10]:
+            c = self.call("POST", f"{self.uid}/media", image_url=url, is_carousel_item="true")["id"]
+            self.wait(c, 3)
+            children.append(c)
+        parent = self.call("POST", f"{self.uid}/media", media_type="CAROUSEL",
+                           children=",".join(children), caption=caption)["id"]
+        return self.publish(parent)
+
+    def reel(self, video_path, caption, cover_url=None):
+        params = dict(media_type="REELS", upload_type="resumable", caption=caption, share_to_feed="true")
+        if cover_url:
+            params["cover_url"] = cover_url
+        made = self.call("POST", f"{self.uid}/media", **params)
+        container = made["id"]
+        upload_uri = made.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{self.cfg['graph_api_version']}/{container}"
+        data = Path(video_path).read_bytes()
+        r = requests.post(upload_uri, data=data, timeout=300, headers={
+            "Authorization": f"OAuth {self.token}", "offset": "0", "file_size": str(len(data))})
+        if not r.ok:
+            raise RuntimeError(f"Reel upload failed {r.status_code}: {r.text}")
+        return self.publish(container)
 
 
 # --------------------------------------------------------------------------- MAIN
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--force", action="store_true", help="ignore the daily time/limit checks")
     args = ap.parse_args()
 
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
     history = json.loads(HISTORY.read_text()) if HISTORY.exists() else []
-    today = dt.date.today().isoformat()
-    if not args.dry_run and any(h["date"] == today and h.get("media_id") for h in history):
-        log("Already posted today, nothing to do.")
-        return
+    now = dt.datetime.now(ZoneInfo(cfg["display_timezone"]))
+    if args.force:
+        now = now.replace(hour=23)
 
     log("Fetching live F1 data...")
-    snap = f1data.snapshot()
-    types, reason = candidates(snap, history)
-    log(f"Season {snap['season']} round {snap['round']} | options: {types} ({reason})")
+    snap = f1data.snapshot(now.date())
+    types, reason, kind = plan(cfg, snap, history, now)
+    log(f"Season {snap['season']} round {snap['round']} | {reason} | options: {types}")
+    if not types:
+        return
 
+    otd = None
+    if "on_this_day" in types:
+        try:
+            otd = f1data.on_this_day(now.date())
+        except Exception as e:
+            log(f"On-this-day lookup failed: {e}")
+        if not otd:
+            types.remove("on_this_day")
+
+    post = None
     use_claude = cfg.get("writer", "auto") == "claude" or \
         (cfg.get("writer", "auto") == "auto" and os.environ.get("ANTHROPIC_API_KEY"))
-    post = None
-    if use_claude:
+    if use_claude and set(types) <= CLAUDE_TYPES:
         try:
             post = write_post(cfg, snap, history, types, reason)
+            extra = writer.write(cfg, snap, history, [post["post_type"]], unused_metrics(history))
+            post = {**extra, **post}  # keep Claude's words, add share line / hooks
         except Exception as e:
             log(f"Claude writer failed ({e}); using the free built-in writer instead")
+            post = None
     if not post:
-        post = writer.write(cfg, snap, history, types, unused_metrics(history))
+        post = writer.write(cfg, snap, history, types, unused_metrics(history), otd)
     tags = " ".join("#" + t.lstrip("#").replace(" ", "") for t in post["hashtags"][:30])
     caption = (post["caption"].strip() + "\n.\n.\n" + tags)[:2200]
-    log(f"Decided: {post['post_type']} {post.get('metric', '')} | {post['headline']}")
+    fmt = cfg.get("formats", {}).get(post["post_type"], "image")
+    log(f"Decided: {post['post_type']} {post.get('metric') or ''} as {fmt} | {post['headline']}")
 
     POSTS.mkdir(exist_ok=True)
-    img = POSTS / f"{today}.jpg"
-    design.render(cfg, snap, post, img)
-    (POSTS / f"{today}.json").write_text(json.dumps({**post, "full_caption": caption}, indent=2, ensure_ascii=False))
+    stem = f"{now:%Y-%m-%d-%H%M}-{post['post_type']}"
+    (POSTS / f"{stem}.json").write_text(json.dumps({k: v for k, v in post.items() if not k.startswith("_")}
+                                                   | {"full_caption": caption, "format": fmt}, indent=2, ensure_ascii=False))
+
+    # Build media for the chosen format, falling back to simpler formats if anything fails
+    attempts = {"reel": ["reel", "carousel", "image"], "carousel": ["carousel", "image"]}.get(fmt, ["image"])
+    ig = None if args.dry_run else Instagram(cfg)
+    media_id = link = None
+    for f in attempts:
+        try:
+            if f == "reel":
+                video = POSTS / f"{stem}.mp4"
+                design.reel(cfg, snap, post, video)
+                log(f"Reel rendered: {video}")
+                if args.dry_run:
+                    break
+                cover_url = host_files(cfg, [POSTS / f"{stem}-cover.jpg"])[0]
+                media_id, link = ig.reel(video, caption, cover_url)
+            elif f == "carousel":
+                slides = design.carousel(cfg, snap, post, POSTS, stem)
+                log(f"Carousel rendered: {len(slides)} slides")
+                if args.dry_run:
+                    break
+                media_id, link = ig.carousel(host_files(cfg, slides), caption)
+            else:
+                img = POSTS / f"{stem}.jpg"
+                design.render(cfg, snap, post, img)
+                if args.dry_run:
+                    break
+                media_id, link = ig.image(host_files(cfg, [img])[0], caption)
+            fmt = f
+            break
+        except Exception as e:
+            log(f"{f} failed: {e}")
+            if f == attempts[-1]:
+                raise
+    if args.dry_run:
+        log(f"Dry run complete.\n\n{caption}")
+        return
 
     round_for = {"race_result": snap["last_race"]["round"] if snap["last_race"] else None,
-                 "race_preview": snap["next_race"]["round"] if snap["next_race"] else None}
+                 "race_preview": snap["next_race"]["round"] if snap["next_race"] else None,
+                 "qualifying_result": (snap.get("latest_qualifying") or {}).get("round"),
+                 "sprint_result": (snap.get("latest_sprint") or {}).get("round")}
     season_for = int(snap["next_race"]["season"]) if post["post_type"] == "race_preview" else snap["season"]
-    entry = {"date": today, "post_type": post["post_type"], "metric": post.get("metric"),
-             "season": season_for, "round": round_for.get(post["post_type"], snap["round"]),
-             "headline": post["headline"]}
-    if args.dry_run:
-        log(f"Dry run, saved {img}\n\n{caption}")
-        return
-    url = host_image(cfg, img)
-    media_id, link = publish(cfg, url, caption)
-    entry.update(media_id=media_id, permalink=link)
-    history.append(entry)
+    history.append({"date": now.date().isoformat(), "time": f"{now:%H:%M}", "kind": kind,
+                    "post_type": post["post_type"], "format": fmt, "metric": post.get("metric"),
+                    "season": season_for, "round": round_for.get(post["post_type"], snap["round"]),
+                    "headline": post["headline"], "media_id": media_id, "permalink": link})
     HISTORY.write_text(json.dumps(history, indent=2, ensure_ascii=False))
-    log(f"Published! {link}")
+    log(f"Published {fmt}! {link}")
 
 
 if __name__ == "__main__":

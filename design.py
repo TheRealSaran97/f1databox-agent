@@ -71,6 +71,7 @@ class Card:
             d.text((M, y), ln, font=mont(32, 500), fill=GREY)
             y += 42
         self.top = y + 34
+        self.blocks = []  # content regions, revealed one by one in Reels
         self.bottom = H - 110
         d.line([(M, H - 88), (W - M, H - 88)], fill=(40, 44, 56), width=2)
         d.text((M, H - 66), "DATA: JOLPICA-F1 API", font=mont(22, 600), fill=GREY)
@@ -103,6 +104,7 @@ class Card:
 
     def row(self, y, h, pos, colour, name, sub, value, frac=None, value_col=WHITE):
         d = self.d
+        self.blocks.append((y, y + h))
         d.rounded_rectangle([M, y, W - M, y + h - 8], radius=10, fill=PANEL)
         if frac is not None:
             x1 = M + 8 + int((W - 2 * M - 16) * max(0.02, min(frac, 1)))
@@ -131,9 +133,16 @@ def _rows_layout(card, n, max_h=96):
 
 
 # ----------------------------------------------------------------------------- post types
-def race_result(card, snap, _):
-    lr = snap["last_race"]
-    rows = lr["results"][:10]
+def race_result(card, snap, post):
+    classification(card, snap["last_race"]["results"])
+
+
+def sprint_result(card, snap, post):
+    classification(card, snap["latest_sprint"]["results"])
+
+
+def classification(card, results):
+    rows = results[:10]
     h = _rows_layout(card, len(rows))
     for i, r in enumerate(rows):
         y = card.top + i * h
@@ -190,6 +199,7 @@ def stat_spotlight(card, snap, post):
     nf = card.fit_text(lead["name"].upper(), lambda s: anton(s), W - M - 40 - bx, 64, 30)
     d.text((bx, y + 125), lead["name"].upper(), font=nf, fill=WHITE, anchor="ls")
     d.text((bx, y + 142), f"{lead['team']}  ·  {lead['starts']} starts", font=mont(28, 500), fill=GREY, anchor="lt")
+    card.blocks.append((y, y + 230))
     card.top = y + 254
     n = max(3, min(7, (card.bottom - card.top) // 78))
     rest = drivers[1:n + 1]
@@ -207,6 +217,7 @@ def head_to_head(card, snap, _):
     for i, r in enumerate(rows):
         y = card.top + i * h
         col = card.team(r["team_id"])
+        card.blocks.append((y, y + h))
         d.rounded_rectangle([M, y, W - M, y + h - 10], radius=10, fill=PANEL)
         d.rectangle([M, y, M + 8, y + h - 10], fill=col)
         mid = y + (h - 10) // 2 - 6
@@ -231,10 +242,12 @@ def race_preview(card, snap, _):
     y = card.top
     days = nx["days_to_race"]
     when = "RACE DAY" if days == 0 else ("TOMORROW" if days == 1 else f"IN {days} DAYS")
+    card.blocks.append((y, y + 170))
     d.text((M, y), when, font=anton(100), fill=RED)
     d.text((M, y + 126), f"{nx['circuit']}  ·  {nx['locality']}, {nx['country']}", font=mont(28, 600), fill=GREY)
     y += 180
     sess = list(nx["sessions"].items())[-4:]
+    card.blocks.append((y, y + 64 + 58 * len(sess)))
     d.rounded_rectangle([M, y, W - M, y + 60 + 58 * len(sess)], radius=14, fill=PANEL)
     d.text((M + 30, y + 22), card.spaced(f"SCHEDULE ({card.cfg['display_timezone_label']})"), font=mont(20, 800), fill=GREY)
     yy = y + 64
@@ -252,6 +265,7 @@ def race_preview(card, snap, _):
         room = card.bottom - y - (60 if hist["most_wins"] else 0)
         n = min(len(hist["recent_winners"]), max(1, room // 54))
         for w in hist["recent_winners"][:n]:
+            card.blocks.append((y, y + 54))
             d.rectangle([M, y + 6, M + 8, y + 44], fill=card.team(w["team_id"]))
             d.text((M + 28, y + 25), w["season"], font=anton(34), fill=GREY, anchor="lm")
             d.text((M + 120, y + 25), w["name"].upper(), font=mont(27, 800), fill=WHITE, anchor="lm")
@@ -263,15 +277,49 @@ def race_preview(card, snap, _):
                    font=mont(26, 600), fill=RED)
 
 
+def qualifying_result(card, snap, post):
+    q = snap["latest_qualifying"]["results"][:10]
+    h = _rows_layout(card, len(q))
+    for i, r in enumerate(q):
+        card.row(card.top + i * h, h, r["pos"], card.team(r["team_id"]), r["name"], r["team"],
+                 r["time"] if i == 0 else r["gap"], value_col=RED if i == 0 else WHITE)
+
+
+def on_this_day(card, snap, post):
+    ev = post["_otd"]
+    d = card.d
+    y = card.top
+    card.blocks.append((y, y + 300))
+    d.text((M, y - 10), ev["season"], font=anton(220), fill=RED)
+    yb = d.textbbox((M, y - 10), ev["season"], font=anton(220))[3]
+    d.text((M, yb + 18), f"{ev['circuit']}  ·  {ev['country']}", font=mont(28, 600), fill=GREY)
+    y = yb + 90
+    d.text((M, y), card.spaced("THE PODIUM"), font=mont(22, 800), fill=GREY)
+    y += 44
+    medals = [(255, 196, 0), (192, 197, 206), (205, 127, 50)]
+    for i, r in enumerate(ev["podium"]):
+        h = 120
+        card.blocks.append((y, y + h))
+        d.rounded_rectangle([M, y, W - M, y + h - 14], radius=12, fill=PANEL)
+        d.rectangle([M, y, M + 10, y + h - 14], fill=card.team(r["team_id"]))
+        d.ellipse([M + 34, y + 26, M + 88, y + 80], fill=medals[i])
+        d.text((M + 61, y + 53), str(i + 1), font=anton(34), fill=BG, anchor="mm")
+        d.text((M + 120, y + 50), r["name"].upper(), font=mont(38, 800), fill=WHITE, anchor="ls")
+        d.text((M + 120, y + 62), r["team"], font=mont(26, 500), fill=GREY, anchor="lt")
+        y += h
+
+
 RENDERERS = {
-    "race_result": race_result, "driver_standings": driver_standings,
-    "constructor_standings": constructor_standings, "stat_spotlight": stat_spotlight,
-    "head_to_head": head_to_head, "race_preview": race_preview,
+    "race_result": race_result, "sprint_result": sprint_result, "qualifying_result": qualifying_result,
+    "driver_standings": driver_standings, "constructor_standings": constructor_standings,
+    "stat_spotlight": stat_spotlight, "head_to_head": head_to_head, "race_preview": race_preview,
+    "on_this_day": on_this_day,
 }
 KICKERS = {
-    "race_result": "Race result", "driver_standings": "Drivers' championship",
-    "constructor_standings": "Constructors' championship", "stat_spotlight": "Stat spotlight",
-    "head_to_head": "Teammate quali head-to-head", "race_preview": "Race week",
+    "race_result": "Race result", "sprint_result": "Sprint result", "qualifying_result": "Qualifying result",
+    "driver_standings": "Drivers' championship", "constructor_standings": "Constructors' championship",
+    "stat_spotlight": "Stat spotlight", "head_to_head": "Teammate quali head-to-head", "race_preview": "Race week",
+    "on_this_day": "On this day",
 }
 
 
@@ -279,12 +327,196 @@ def _n(v):
     return str(int(v)) if float(v).is_integer() else f"{v:g}"
 
 
+def _kicker(snap, ptype, post):
+    if ptype == "race_result":
+        return f"{snap['last_race']['race']}  ·  result"
+    if ptype == "sprint_result":
+        return f"{snap['latest_sprint']['race']}  ·  sprint"
+    if ptype == "qualifying_result":
+        return f"{snap['latest_qualifying']['race']}  ·  qualifying"
+    if ptype == "race_preview":
+        return snap["next_race"]["race"]
+    if ptype == "on_this_day":
+        return f"On this day  ·  {post['_otd']['years_ago']} years ago"
+    return KICKERS[ptype]
+
+
+def build_card(cfg, snap, post, ptype=None, headline=None, subline=None):
+    ptype = ptype or post["post_type"]
+    card = Card(cfg, snap, _kicker(snap, ptype, post), headline or post["headline"], subline or post["subline"])
+    RENDERERS[ptype](card, snap, post)
+    return card
+
+
 def render(cfg, snap, post, path):
-    kicker = KICKERS[post["post_type"]]
-    if post["post_type"] == "race_result":
-        kicker = f"{snap['last_race']['race']}  ·  result"
-    elif post["post_type"] == "race_preview":
-        kicker = snap["next_race"]["race"]
-    card = Card(cfg, snap, kicker, post["headline"], post["subline"])
-    RENDERERS[post["post_type"]](card, snap, post)
-    card.save(path)
+    build_card(cfg, snap, post).save(path)
+
+
+# ----------------------------------------------------------------------------- carousel slides
+def _base(cfg):
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    for i in range(-H, W, 28):
+        d.line([(i + 700, 0), (i + 700 + 380, 380)], fill=(17, 19, 26), width=10)
+    d.rectangle([0, 0, W, 10], fill=RED)
+    d.text((M, 52), cfg["handle"], font=mont(30, 800), fill=WHITE)
+    return img, d
+
+
+def _wrap(d, text, font, max_w):
+    lines, cur = [], ""
+    for w in text.split():
+        t = (cur + " " + w).strip()
+        if d.textlength(t, font=font) <= max_w:
+            cur = t
+        else:
+            lines.append(cur)
+            cur = w
+    return lines + [cur] if cur else lines
+
+
+def cover_slide(cfg, snap, post, path):
+    """Slide 1: a big, bold hook that makes people swipe."""
+    img, d = _base(cfg)
+    kicker = _kicker(snap, post["post_type"], post).upper()
+    d.text((M, 330), Card.spaced(kicker)[:70], font=mont(28, 800), fill=RED)
+    size = 190
+    while size > 90:
+        lines = _wrap(d, post["headline"].upper(), anton(size), W - 2 * M)
+        if len(lines) <= 3:
+            break
+        size -= 10
+    y = 390
+    for ln in lines[:3]:
+        d.text((M, y), ln, font=anton(size), fill=WHITE)
+        y += int(size * 1.08)
+    y += 30
+    for ln in _wrap(d, post["subline"], mont(38, 500), W - 2 * M)[:3]:
+        d.text((M, y), ln, font=mont(38, 500), fill=GREY)
+        y += 52
+    d.rounded_rectangle([W - M - 260, H - 170, W - M, H - 100], radius=35, fill=RED)
+    d.text((W - M - 130, H - 135), "SWIPE  →", font=mont(30, 800), fill=WHITE, anchor="mm")
+    img.save(path, "JPEG", quality=93)
+
+
+def cta_slide(cfg, snap, post, path):
+    """Last slide: the share prompt (DM sends are Instagram's strongest reach signal)."""
+    img, d = _base(cfg)
+    d.text((M, 360), Card.spaced("BEFORE YOU GO"), font=mont(28, 800), fill=RED)
+    y = 410
+    for ln in _wrap(d, post.get("share_line", "Send this to your F1 group chat").upper(), anton(130), W - 2 * M)[:4]:
+        d.text((M, y), ln, font=anton(130), fill=WHITE)
+        y += 142
+    y += 40
+    for icon, text in (("1", "Save it for the next race"), ("2", post.get("question", "Tell us your take in the comments")),
+                       ("3", f"Follow {cfg['handle']} for the numbers behind every race")):
+        d.ellipse([M, y, M + 56, y + 56], fill=RED)
+        d.text((M + 28, y + 28), icon, font=anton(30), fill=WHITE, anchor="mm")
+        for j, ln in enumerate(_wrap(d, text, mont(32, 600), W - 2 * M - 90)[:2]):
+            d.text((M + 86, y + 12 + j * 42), ln, font=mont(32, 600), fill=WHITE)
+        y += 120
+    img.save(path, "JPEG", quality=93)
+
+
+EXTRA_SLIDES = {  # extra data slides added to carousels, per post type
+    "race_result": [("driver_standings", "The title picture now", "Drivers' standings after this race")],
+    "sprint_result": [("driver_standings", "The title picture now", "Drivers' standings after the sprint")],
+    "race_preview": [("driver_standings", "The title fight so far", "Drivers' standings coming into this weekend")],
+    "driver_standings": [("constructor_standings", "And the teams?", "Constructors' standings")],
+    "head_to_head": [("stat_spotlight:poles", "Who owns Saturday?", "Pole positions this season")],
+    "stat_spotlight": [],
+    "constructor_standings": [("driver_standings", "And the drivers?", "Drivers' standings")],
+    "qualifying_result": [],
+    "on_this_day": [],
+}
+
+
+def carousel(cfg, snap, post, folder, stem):
+    """Cover hook + main data card + extra data + share prompt. Returns image paths."""
+    paths = [folder / f"{stem}-1.jpg"]
+    cover_slide(cfg, snap, post, paths[0])
+    paths.append(folder / f"{stem}-2.jpg")
+    render(cfg, snap, post, paths[1])
+    for ptype, head, sub in EXTRA_SLIDES.get(post["post_type"], []):
+        metric = None
+        if ":" in ptype:
+            ptype, metric = ptype.split(":")
+        try:
+            p = folder / f"{stem}-{len(paths) + 1}.jpg"
+            build_card(cfg, snap, {**post, "metric": metric}, ptype, head, sub).img.save(p, "JPEG", quality=93)
+            paths.append(p)
+        except Exception:
+            pass  # missing data for an extra slide: just skip it
+    p = folder / f"{stem}-{len(paths) + 1}.jpg"
+    cta_slide(cfg, snap, post, p)
+    paths.append(p)
+    return paths
+
+
+# ----------------------------------------------------------------------------- Reels
+RW, RH = 1080, 1920
+FPS = 30
+
+
+def _ease(x):
+    x = max(0.0, min(1.0, x))
+    return 1 - (1 - x) ** 3
+
+
+def reel(cfg, snap, post, out_path, seconds=11):
+    """Animated 9:16 Reel: header first, then each row wipes in left-to-right (bars 'grow')."""
+    import subprocess
+
+    full = build_card(cfg, snap, post)
+    blocks = full.blocks or [(full.top, full.bottom)]
+    # Empty card = same header, no content
+    empty = Card(cfg, snap, _kicker(snap, post["post_type"], post), post["headline"], post["subline"]).img
+    frame_bg = Image.new("RGB", (RW, RH), BG)
+    fd = ImageDraw.Draw(frame_bg)
+    for i in range(-RH, RW, 28):
+        fd.line([(i + 600, 0), (i + 600 + 500, 500)], fill=(17, 19, 26), width=10)
+    top_y = (RH - H) // 2
+    hook = post.get("reel_hook", "F1 in numbers").upper()
+    fd.text((RW // 2, top_y - 70), Card.spaced(hook)[:60], font=mont(30, 800), fill=RED, anchor="mm")
+    share = post.get("share_line", "Send this to your F1 group chat").upper()
+    for j, ln in enumerate(_wrap(fd, share, mont(34, 800), RW - 2 * M)[:2]):
+        fd.text((RW // 2, top_y + H + 60 + j * 48), ln, font=mont(34, 800), fill=WHITE, anchor="mm")
+
+    n = len(blocks)
+    reveal_start, reveal_end = 0.8, seconds * 0.62   # seconds
+    per = (reveal_end - reveal_start) / max(n, 1)
+    total = int(seconds * FPS)
+    audio = cfg.get("reel_audio") or ""
+    audio_path = Path(__file__).parent / audio if audio else None
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RW}x{RH}",
+           "-r", str(FPS), "-i", "-"]
+    if audio_path and audio_path.exists():
+        cmd += ["-i", str(audio_path), "-af", f"afade=t=out:st={seconds - 1.5}:d=1.5"]
+    else:  # silent track: Instagram expects an audio stream
+        cmd += ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"]
+    cmd += ["-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+            "-pix_fmt", "yuv420p", "-profile:v", "high", "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
+            "-shortest", "-t", str(seconds), "-movflags", "+faststart", str(out_path)]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    header_alpha_end = 0.6
+    for f in range(total):
+        t = f / FPS
+        card = empty.copy()
+        for i, (y0, y1) in enumerate(blocks):
+            p = _ease((t - reveal_start - i * per) / (per * 1.6 + 0.25))
+            if p <= 0:
+                continue
+            w = max(1, int(W * p))
+            strip = full.img.crop((0, y0, w, y1))
+            card.paste(strip, (0, y0))
+        frame = frame_bg.copy()
+        if t < header_alpha_end:  # fade the card in at the start
+            card = Image.blend(Image.new("RGB", (W, H), BG), card, _ease(t / header_alpha_end))
+        frame.paste(card, (0, top_y))
+        proc.stdin.write(frame.tobytes())
+    proc.stdin.close()
+    if proc.wait() != 0:
+        raise RuntimeError("ffmpeg failed to build the Reel")
+    cover = Path(str(out_path).replace(".mp4", "-cover.jpg"))
+    full.img.save(cover, "JPEG", quality=93)
+    return out_path

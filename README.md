@@ -11,6 +11,17 @@ Every day, with no human involved, the agent:
 4. **Designs the card** in the f1.databox style (dark background, team colours, condensed headlines).
 5. **Publishes** to Instagram through the official Graph API and logs it in `history.json`.
 
+### Built for reach
+- **Instant results:** on race weekends the agent checks every 15 minutes and posts **qualifying, sprint and race results** as soon as the data is published, while people are still talking about it.
+- **Reels:** results, stat spotlights and team standings go out as animated 9:16 Reels (rows wipe in like growing bars). Reels reach the most non-followers. To add music, put a royalty-free `.mp3` in the repo and set `reel_audio` in `config.yaml`.
+- **Carousels:** previews, standings and head-to-heads go out as swipeable carousels: a bold hook slide, the data, an extra data slide, and a share-prompt slide.
+- **Built for DM shares:** every caption and Reel ends with a "Send this to…" line, because DM sends are Instagram's strongest signal for reaching new people.
+- **More variety:** qualifying, sprint, "on this day" history, stat spotlights, teammate battles, standings and race previews.
+- **Daily rhythm:** one regular post per day after `daily_post_hour` (7 PM IST), plus instant result posts. `max_posts_per_day` caps the total.
+- **Safe fallbacks:** if a Reel or carousel fails to publish, the agent automatically posts a single image instead.
+
+Change any of this in `config.yaml` under `formats`. To post immediately, go to **Actions → Daily Instagram post → Run workflow** and tick **"Post now"**.
+
 The cards use no F1 logos, team logos or photos, only data and team colours, which keeps the page clear of copyright strikes.
 
 ## One-time setup

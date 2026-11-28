@@ -172,6 +172,79 @@ def head_to_head(snap, rng):
 METRIC_TAGS = {"wins": "F1Wins", "podiums": "F1Podiums", "poles": "PolePosition", "front_rows": "FrontRow",
                "points_finishes": "Consistency", "dnfs": "DNF", "fastest_laps": "FastestLap",
                "positions_gained": "Overtakes", "avg_finish": "F1Analytics"}
+
+
+def qualifying_result(snap, rng):
+    q = snap["latest_qualifying"]
+    res = q["results"]
+    p1, p2, p3 = res[0], res[1], res[2]
+    race = short_race(q["race"])
+    gap = p2["gap"].lstrip("+") if p2["gap"].startswith("+") else None
+    headline = pick(rng, [f"Pole for {surname(p1['name'])}", f"{surname(p1['name'])} on pole in {race.replace(' GP', '')}",
+                          f"{race}: {surname(p1['name'])} takes pole"])
+    sub = f"{gap}s faster than {surname(p2['name'])} · {p1['time']}" if gap else f"Ahead of {surname(p2['name'])} and {surname(p3['name'])}"
+    teams = {}
+    for r in res[:10]:
+        teams[r["team"]] = teams.get(r["team"], 0) + 1
+    both = [t for t, c in teams.items() if c == 2]
+    lines = [f"⏱️ {p1['name']} takes pole for the {q['race']} with a {p1['time']}.", "",
+             f"P1 {p1['name']} ({p1['team']})",
+             f"P2 {p2['name']}" + (f" +{gap}" if gap else ""),
+             f"P3 {p3['name']}" + (f" {p3['gap']}" if p3['gap'].startswith('+') else ""), ""]
+    if both:
+        lines += [f"🔧 Both cars in the top 10: {', '.join(both[:3])}.", ""]
+    lines.append(f"Who wins from here tomorrow? 👇")
+    return headline, sub, "\n".join(lines), [q["race"].replace(" ", ""), "Qualifying", "PolePosition", surname(p1["name"])]
+
+
+def sprint_result(snap, rng):
+    sp = snap["latest_sprint"]
+    res = sp["results"]
+    w, p2, p3 = res[0], res[1], res[2]
+    race = short_race(sp["race"]).replace(" GP", "")
+    headline = pick(rng, [f"{surname(w['name'])} wins the {race} sprint", f"Sprint: {surname(w['name'])} on top"])
+    sub = f"{surname(p2['name'])} P2 · {surname(p3['name'])} P3 · {num(w['points'])} pts for the win"
+    movers = [r for r in res[:8] if r["grid"] and r["grid"] - r["pos"] > 0]
+    lines = [f"⚡ {w['name']} wins the {sp['race']} sprint.", "",
+             f"🥇 {w['name']}", f"🥈 {p2['name']}" + (f" ({p2['time']})" if p2['time'].startswith('+') else ""),
+             f"🥉 {p3['name']}", ""]
+    if movers:
+        m = max(movers, key=lambda r: r["grid"] - r["pos"])
+        lines += [f"📈 Best charge in the points: {m['name']}, P{m['grid']} → P{m['pos']}", ""]
+    lines.append("Does this change your pick for the main race? 👇")
+    return headline, sub, "\n".join(lines), [sp["race"].replace(" ", ""), "SprintRace", surname(w["name"])]
+
+
+def on_this_day(snap, rng, ev):
+    w, p2, p3 = ev["podium"][0], ev["podium"][1], ev["podium"][2]
+    headline = pick(rng, [f"{ev['years_ago']} years ago today", f"On this day: {surname(w['name'])}"])
+    sub = f"{w['name']} won the {ev['season']} {ev['race']}"
+    lines = [f"📅 On this day in {ev['season']}, {w['name']} won the {ev['race']} for {w['team']}.", "",
+             f"🥇 {w['name']}", f"🥈 {p2['name']}", f"🥉 {p3['name']}", "",
+             f"📍 {ev['circuit']}, {ev['country']}", "",
+             "Do you remember this one? 👇"]
+    return headline, sub, "\n".join(lines), ["OnThisDay", "F1History", surname(w["name"]), ev["race"].replace(" ", "")]
+
+
+SHARE_LINES = {
+    "race_result": ["Send this to the friend who called this result", "Send this to your F1 group chat"],
+    "qualifying_result": ["Send this to the friend who said {d} had no chance", "Send this to your F1 group chat"],
+    "sprint_result": ["Send this to your F1 group chat"],
+    "race_preview": ["Send this to whoever you're watching the race with", "Send this to your race-day crew"],
+    "driver_standings": ["Send this to the friend backing the wrong driver", "Send this to your F1 group chat"],
+    "constructor_standings": ["Send this to the fan who says their team is underrated", "Send this to your F1 group chat"],
+    "head_to_head": ["Send this to the friend who rates the wrong teammate", "Tag the teammate you'd back"],
+    "stat_spotlight": ["Send this to someone who'll argue with it", "Send this to the biggest F1 nerd you know"],
+    "on_this_day": ["Send this to someone who remembers it", "Send this to your F1 group chat"],
+}
+REEL_HOOKS = {
+    "race_result": "Full result in 10 seconds", "qualifying_result": "The grid is set",
+    "stat_spotlight": "Wait for the top", "constructor_standings": "Team battle, by the numbers",
+    "driver_standings": "The title fight, by the numbers", "sprint_result": "Sprint result",
+    "race_preview": "Race week", "head_to_head": "Teammate wars", "on_this_day": "F1 history",
+}
+
+
 STAT_HEADLINES = {
     "wins": ["{s}: {v} wins and counting", "Most wins: {s}"],
     "podiums": ["{s}, podium machine", "{v} podiums for {s}"],
@@ -203,24 +276,36 @@ def stat_spotlight(snap, rng, metric):
 
 
 # --------------------------------------------------------------------------- entry point
-def write(cfg, snap, history, types, metrics):
-    rng = random.Random(snap["today"])
-    # Least-recently-used type among the allowed ones
+def write(cfg, snap, history, types, metrics, otd=None):
+    rng = random.Random(snap["today"] + str(len(history)))
     last_used = {t: -1 for t in types}
     for i, h in enumerate(history):
         if h["post_type"] in last_used:
             last_used[h["post_type"]] = i
     ptype = min(types, key=lambda t: (last_used[t], types.index(t)))
     metric = None
+    extra = {}
     if ptype == "stat_spotlight":
-        # pick the fresh metric with the clearest leader (skip metrics where the leader has zero)
         def lead(m):
             vals = sorted((r[m] for r in snap["season_stats"]), reverse=(m != "avg_finish"))
             return (vals[0] - vals[1]) if len(vals) > 1 else 0
         usable = [m for m in metrics if m == "avg_finish" or max(r[m] for r in snap["season_stats"]) > 0]
         metric = max(usable or metrics, key=lambda m: abs(lead(m)) + rng.random())
         h, s, c, t = stat_spotlight(snap, rng, metric)
+    elif ptype == "on_this_day":
+        ev = rng.choice(otd)
+        extra["_otd"] = ev
+        h, s, c, t = on_this_day(snap, rng, ev)
     else:
         h, s, c, t = globals()[ptype](snap, rng)
-    return {"post_type": ptype, "metric": metric, "headline": h, "subline": s,
-            "caption": c, "hashtags": hashtags(cfg, t, snap["season"])}
+    # Share prompt: DM sends are Instagram's strongest signal for reaching non-followers
+    share = rng.choice(SHARE_LINES.get(ptype, ["Send this to your F1 group chat"]))
+    if "{d}" in share:
+        q = snap.get("latest_qualifying")
+        share = share.format(d=surname(q["results"][0]["name"])) if q else "Send this to your F1 group chat"
+    lines = c.rstrip().split("\n")
+    question = lines[-1].replace(" 👇", "").strip()
+    c = "\n".join(lines + ["", f"📩 {share}."])
+    return {"post_type": ptype, "metric": metric, "headline": h, "subline": s, "caption": c,
+            "hashtags": hashtags(cfg, t, snap["season"]), "share_line": share, "question": question,
+            "reel_hook": REEL_HOOKS.get(ptype, "F1 in numbers"), **extra}
