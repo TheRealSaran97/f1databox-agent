@@ -176,7 +176,7 @@ def host_image(cfg, path):
 
 def publish(cfg, image_url, caption):
     base = f"https://{cfg['graph_api_host']}/{cfg['graph_api_version']}"
-    uid, token = os.environ["IG_USER_ID"], os.environ["IG_ACCESS_TOKEN"]
+    token = os.environ["IG_ACCESS_TOKEN"]
 
     def call(method, url, **params):
         params["access_token"] = token
@@ -186,6 +186,15 @@ def publish(cfg, image_url, caption):
             raise RuntimeError(f"Instagram API error {r.status_code}: {r.text}")
         return r.json()
 
+    uid = os.environ.get("IG_USER_ID", "").strip()
+    if not uid:  # Unified login tokens: discover the Instagram account shared with the app
+        accounts = call("GET", f"{base}/me/assigned_instagram_accounts").get("data", [])
+        if not accounts:
+            raise RuntimeError("Token has no Instagram account assigned. Re-generate it for @f1.databox.")
+        wanted = cfg["handle"].lstrip("@").lower()
+        match = [a for a in accounts if str(a.get("username", "")).lower() == wanted]
+        uid = (match or accounts)[0]["id"]
+        log(f"Using Instagram account id {uid}")
     container = call("POST", f"{base}/{uid}/media", image_url=image_url, caption=caption)["id"]
     for _ in range(30):
         status = call("GET", f"{base}/{container}", fields="status_code").get("status_code")

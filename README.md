@@ -36,7 +36,7 @@ Not needed: the built-in writer is free. If you ever want AI-written captions, a
 ### 4. Put it on GitHub
 1. Create a new **public** repository and upload all these files. It has to be public so Instagram can fetch the image; if you want it private, see "Private repo" below.
 2. Go to **Settings → Secrets and variables → Actions → New repository secret** and add:
-   - `IG_USER_ID`
+   - `IG_USER_ID` (optional: the agent finds it automatically from the token)
    - `IG_ACCESS_TOKEN`
 3. Go to **Settings → Actions → General → Workflow permissions** and choose **Read and write**.
 
