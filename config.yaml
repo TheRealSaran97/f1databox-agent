@@ -15,8 +15,8 @@ display_timezone_label: "IST"
 #   "auto"    = Claude if the key is set, otherwise builtin
 writer: "auto"
 claude_model: "claude-sonnet-5-5"
-graph_api_host: "graph.instagram.com"   # Instagram Login token (use "graph.facebook.com" for Facebook Login)
-graph_api_version: "v23.0"
+graph_api_host: "graph.facebook.com"   # Unified login token (use "graph.instagram.com" only for old Instagram Login tokens)
+graph_api_version: "v26.0"
 image_host: "github"                   # "github" (public repo) or "imgbb"
 
 # ---- Team colours on the cards (keyed by API constructorId; edit freely) ----
