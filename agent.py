@@ -281,6 +281,58 @@ class Instagram:
         return self.publish(container)
 
 
+# --------------------------------------------------------------------------- 5. YOUTUBE SHORTS (semi-automatic)
+def youtube_short(cfg, snap, post, fmt, stem, caption_body, tags):
+    """Prepare a YouTube Short and open a GitHub issue so the owner gets notified to upload it."""
+    yt = cfg.get("youtube_shorts") or {}
+    video = POSTS / f"{stem}.mp4"
+    if not video.exists():
+        design.reel(cfg, snap, post, video)
+    url = host_files(cfg, [video])[0]
+    title = f"{post['headline']} | F1 stats #Shorts"[:100]
+    yt_tags = ", ".join(t for t in post["hashtags"][:12])
+    description = (caption_body.strip() + "\n\n" + f"More F1 data every day on Instagram: {cfg['handle']}"
+                   + "\n\n" + " ".join("#" + t for t in post["hashtags"][:8]))
+    owner = yt.get("notify", "")
+    body = f"""{('@' + owner + ' ') if owner else ''}A new YouTube Short is ready to upload.
+
+### 1. Download the video
+**[⬇️ Download the Short]({url})** (on your phone: open the link → ⋮ / Share → Download or Save video)
+
+### 2. Upload it
+YouTube app → **+** → **Short** → pick the video from your gallery → **Next**
+
+### 3. Copy this title
+```
+{title}
+```
+
+### 4. Copy this description
+```
+{description}
+```
+
+**Tags** (YouTube Studio → Details → Show more → Tags):
+```
+{yt_tags}
+```
+
+Then close this issue ✅
+"""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    token = os.environ.get("GITHUB_TOKEN")
+    if not (repo and token):
+        log("YouTube Short ready (no GitHub token to open an issue): " + url)
+        return
+    r = requests.post(f"https://api.github.com/repos/{repo}/issues", timeout=30,
+                      headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+                      json={"title": f"🎬 YouTube Short ready: {post['headline']}", "body": body,
+                            "labels": ["youtube-short"]})
+    if not r.ok:
+        raise RuntimeError(f"Could not open the GitHub issue: {r.status_code} {r.text[:200]}")
+    log(f"YouTube Short issue opened: {r.json().get('html_url')}")
+
+
 # --------------------------------------------------------------------------- MAIN
 def main():
     ap = argparse.ArgumentParser()
@@ -380,6 +432,13 @@ def main():
                     "headline": post["headline"], "media_id": media_id, "permalink": link})
     HISTORY.write_text(json.dumps(history, indent=2, ensure_ascii=False))
     log(f"Published {fmt}! {link}")
+
+    if (cfg.get("youtube_shorts") or {}).get("enabled") and \
+            post["post_type"] in (cfg["youtube_shorts"].get("post_types") or [post["post_type"]]):
+        try:
+            youtube_short(cfg, snap, post, fmt, stem, post["caption"], post["hashtags"])
+        except Exception as e:  # never let YouTube prep break the Instagram run
+            log(f"YouTube Short prep failed: {e}")
 
 
 if __name__ == "__main__":

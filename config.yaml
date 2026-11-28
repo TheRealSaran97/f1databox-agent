@@ -27,6 +27,14 @@ formats:
 # and set its path here. Leave empty for silent Reels.
 reel_audio: ""
 
+# ---- YouTube Shorts (semi-automatic) ----
+# For each post, the agent makes a 9:16 Short and opens a GitHub issue with a download link,
+# a ready-to-copy title/description and upload steps. GitHub notifies you; upload, then close the issue.
+youtube_shorts:
+  enabled: true
+  notify: "TheRealSaran97"     # your GitHub username (gets the notification)
+  post_types: []               # empty = every post; or list e.g. [race_result, qualifying_result]
+
 # Times on race-preview cards are shown in this zone
 display_timezone: "Asia/Kolkata"
 display_timezone_label: "IST"

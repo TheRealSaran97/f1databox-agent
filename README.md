@@ -20,6 +20,8 @@ Every day, with no human involved, the agent:
 - **Daily rhythm:** one regular post per day after `daily_post_hour` (7 PM IST), plus instant result posts. `max_posts_per_day` caps the total.
 - **Safe fallbacks:** if a Reel or carousel fails to publish, the agent automatically posts a single image instead.
 
+- **YouTube Shorts (semi-automatic):** every post also becomes a 9:16 Short. The agent opens a GitHub issue titled **"🎬 YouTube Short ready"** with a download link, a ready-to-copy title, description and tags, and the upload steps. GitHub notifies you, you upload it from the YouTube app, and then you close the issue. Turn it off or limit it in `config.yaml` under `youtube_shorts`.
+
 Change any of this in `config.yaml` under `formats`. To post immediately, go to **Actions → Daily Instagram post → Run workflow** and tick **"Post now"**.
 
 The cards use no F1 logos, team logos or photos, only data and team colours, which keeps the page clear of copyright strikes.
