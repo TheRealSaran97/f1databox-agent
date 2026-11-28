@@ -9,6 +9,11 @@ display_timezone: "Asia/Kolkata"
 display_timezone_label: "IST"
 
 # ---- Models / APIs ----
+# Who writes the captions:
+#   "builtin" = free, no API key, built straight from the data
+#   "claude"  = Claude API (needs ANTHROPIC_API_KEY with billing credit)
+#   "auto"    = Claude if the key is set, otherwise builtin
+writer: "auto"
 claude_model: "claude-sonnet-5-5"
 graph_api_host: "graph.instagram.com"   # Instagram Login token (use "graph.facebook.com" for Facebook Login)
 graph_api_version: "v23.0"

@@ -7,7 +7,7 @@ Every day, with no human involved, the agent:
    - **The day after a race:** the race result card (top 10, positions gained or lost, fastest lap).
    - **In race week (up to 3 days before):** a race preview with a countdown, session times in IST and past winners at the circuit.
    - **On other days:** Claude picks the strongest story from the drivers' or constructors' standings, teammate qualifying head-to-heads, or a stat spotlight (wins, poles, podiums, DNFs, places gained, and more). It never repeats an angle it used recently.
-3. **Writes it:** the headline, caption, hook question and hashtags, using **only numbers from the data**. An automatic checker rejects anything else and makes it rewrite.
+3. **Writes it:** the headline, caption, hook question and hashtags, built straight from the data by a **free built-in writer** (no AI service, no key, no billing). If you add a Claude API key later, it switches to Claude-written captions automatically, with a checker that rejects any number not in the data.
 4. **Designs the card** in the f1.databox style (dark background, team colours, condensed headlines).
 5. **Publishes** to Instagram through the official Graph API and logs it in `history.json`.
 
@@ -26,17 +26,16 @@ Visual guide: [Step 1](docs/setup/setup_step_1.png) · [Step 2](docs/setup/setup
 2. In the app, open **Instagram → API setup with Instagram login** → **Add account** and log in with your Instagram.
 3. Generate an **access token** with the permissions `instagram_business_basic` and `instagram_business_content_publish`.
 4. Copy the **token** and your **Instagram user ID** (both are shown on that page).
-5. In `config.yaml`, set `graph_api_host: "graph.instagram.com"`.
+5. `config.yaml` is already set to `graph.instagram.com` for this kind of token.
 
 *(Alternative: if you link Instagram to a Facebook Page and use Facebook Login, keep `graph.facebook.com`. A **System User token** from Business Settings never expires.)*
 
-### 3. Claude API key
-Create one at <https://console.anthropic.com> → **API Keys**. Daily cost is a fraction of a cent.
+### 3. Claude API key (optional, skip it)
+Not needed: the built-in writer is free. If you ever want AI-written captions, add a secret named `ANTHROPIC_API_KEY` from platform.claude.com (requires paid credit).
 
 ### 4. Put it on GitHub
 1. Create a new **public** repository and upload all these files. It has to be public so Instagram can fetch the image; if you want it private, see "Private repo" below.
 2. Go to **Settings → Secrets and variables → Actions → New repository secret** and add:
-   - `ANTHROPIC_API_KEY`
    - `IG_USER_ID`
    - `IG_ACCESS_TOKEN`
 3. Go to **Settings → Actions → General → Workflow permissions** and choose **Read and write**.
@@ -51,7 +50,6 @@ Edit `config.yaml` to change the voice, hashtag count, timezone or team colours.
 To preview locally without posting, run:
 ```bash
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY=...
 python agent.py --dry-run     # writes posts/<date>.jpg and prints the caption
 ```
 

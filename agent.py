@@ -21,6 +21,7 @@ import yaml
 
 import design
 import f1data
+import writer
 
 ROOT = Path(__file__).parent
 POSTS = ROOT / "posts"
@@ -216,7 +217,16 @@ def main():
     types, reason = candidates(snap, history)
     log(f"Season {snap['season']} round {snap['round']} | options: {types} ({reason})")
 
-    post = write_post(cfg, snap, history, types, reason)
+    use_claude = cfg.get("writer", "auto") == "claude" or \
+        (cfg.get("writer", "auto") == "auto" and os.environ.get("ANTHROPIC_API_KEY"))
+    post = None
+    if use_claude:
+        try:
+            post = write_post(cfg, snap, history, types, reason)
+        except Exception as e:
+            log(f"Claude writer failed ({e}); using the free built-in writer instead")
+    if not post:
+        post = writer.write(cfg, snap, history, types, unused_metrics(history))
     tags = " ".join("#" + t.lstrip("#").replace(" ", "") for t in post["hashtags"][:30])
     caption = (post["caption"].strip() + "\n.\n.\n" + tags)[:2200]
     log(f"Decided: {post['post_type']} {post.get('metric', '')} | {post['headline']}")

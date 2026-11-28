@@ -1,0 +1,226 @@
+"""Free, offline post writer: builds headlines, captions and hashtags straight from the data.
+
+No AI service or API key needed. Every number comes from the live F1 data, so nothing can be made up.
+"""
+import random
+import re
+
+from design import METRIC_LABELS
+
+TEAM_TAGS = {
+    "mercedes": "MercedesAMGF1", "red_bull": "RedBullRacing", "ferrari": "Ferrari", "mclaren": "McLaren",
+    "aston_martin": "AstonMartinF1", "alpine": "AlpineF1", "williams": "WilliamsRacing", "rb": "RacingBulls",
+    "haas": "HaasF1", "sauber": "Sauber", "audi": "AudiF1", "cadillac": "CadillacF1",
+}
+BASE_TAGS = ["F1", "Formula1", "F1Data", "F1Stats", "SEASON", "Motorsport", "F1Fans", "F1Twitter",
+             "Formula1Data", "F1Analysis", "Racing", "GrandPrix", "F1India", "F1News", "DataViz"]
+
+
+def surname(name):
+    return name.split()[-1]
+
+
+def short_race(race):
+    return race.replace("Grand Prix", "GP")
+
+
+def num(v):
+    return str(int(v)) if float(v).is_integer() else f"{v:g}"
+
+
+def tag(s):
+    return re.sub(r"[^A-Za-z0-9]", "", s)
+
+
+def hashtags(cfg, extra, season):
+    tags, seen = [], set()
+    for t in [tag(x) for x in extra] + [f"F1{season}" if b == "SEASON" else b for b in BASE_TAGS]:
+        if t and t.lower() not in seen:
+            seen.add(t.lower())
+            tags.append(t)
+    return tags[:cfg["hashtags_per_post"]]
+
+
+def pick(rng, options):
+    return rng.choice(options)
+
+
+# --------------------------------------------------------------------------- per post type
+def race_result(snap, rng):
+    lr = snap["last_race"]
+    res = lr["results"]
+    w, p2, p3 = res[0], res[1], res[2]
+    race = short_race(lr["race"])
+    movers = [r for r in res[:10] if r["grid"] and r["grid"] - r["pos"] > 0]
+    mover = max(movers, key=lambda r: r["grid"] - r["pos"]) if movers else None
+    fl = next((r for r in res if r["fastest_lap"]), None)
+    gap = p2["time"] if p2["time"].startswith("+") else None
+
+    headline = pick(rng, [f"{surname(w['name'])} wins the {race}",
+                          f"{surname(w['name'])} takes {race} victory",
+                          f"{race}: {surname(w['name'])} on top"])
+    sub = f"{gap.lstrip('+')}s clear of {surname(p2['name'])}" if gap else f"Ahead of {surname(p2['name'])} and {surname(p3['name'])}"
+    if w["grid"]:
+        sub += f" · started P{w['grid']}"
+    lines = [
+        f"🏁 {w['name']} wins the {lr['race']} for {w['team']}.",
+        "",
+        f"🥇 {w['name']}",
+        f"🥈 {p2['name']}" + (f" ({p2['time']})" if gap else ""),
+        f"🥉 {p3['name']}" + (f" ({p3['time']})" if p3['time'].startswith('+') else ""),
+        "",
+    ]
+    if mover:
+        lines.append(f"📈 Biggest mover in the top 10: {mover['name']}, P{mover['grid']} → P{mover['pos']} (+{mover['grid'] - mover['pos']})")
+    if fl:
+        lines.append(f"⚡ Fastest lap: {fl['name']}")
+    lines += ["", f"Who was your driver of the day in {race}? 👇"]
+    tags = [lr["race"].replace(" ", ""), surname(w["name"]), TEAM_TAGS.get(w["team_id"], w["team"]), "RaceResults"]
+    return headline, sub, "\n".join(lines), tags
+
+
+def race_preview(snap, rng):
+    nx = snap["next_race"]
+    race = short_race(nx["race"])
+    days = nx["days_to_race"]
+    when = "this weekend" if days <= 3 else f"in {days} days"
+    headline = pick(rng, [f"{race}: race week", f"Next up: {race}", f"{nx['country']} is calling"])
+    sub = f"Round {nx['round']} · {nx['circuit']}"
+    lines = [f"🗓️ The {nx['race']} is {when}.", f"📍 {nx['circuit']}, {nx['locality']}", ""]
+    h = nx.get("history")
+    if h and h["recent_winners"]:
+        last = h["recent_winners"][0]
+        lines.append(f"🏆 Last winner here: {last['name']} ({last['season']}, {last['team']})")
+        mw = h["most_wins"][0]
+        lines.append(f"👑 Most wins at this track: {mw['name']} ({mw['wins']})")
+        lines.append("")
+    if snap["driver_standings"]:
+        a, b = snap["driver_standings"][0], snap["driver_standings"][1]
+        lines.append(f"📊 Championship: {a['name']} leads {b['name']} by {num(b['gap_to_leader'])} points.")
+        lines.append("")
+    lines += ["⏰ Session times (IST) are on the card. Save it!", "", f"Who's your pick to win the {race}? 👇"]
+    tags = [nx["race"].replace(" ", ""), nx["country"] + "GP", "RaceWeek"]
+    return headline, sub, "\n".join(lines), tags
+
+
+def driver_standings(snap, rng):
+    ds = snap["driver_standings"]
+    a, b, c = ds[0], ds[1], ds[2]
+    gap = b["gap_to_leader"]
+    left = snap["rounds_remaining"]
+    headline = pick(rng, [f"{surname(a['name'])} leads by {num(gap)}",
+                          f"The title fight: {num(gap)} points",
+                          f"{surname(a['name'])} vs {surname(b['name'])}"])
+    sub = f"{left} round{'s' if left != 1 else ''} to go" if left else f"Final standings after round {snap['round']}"
+    sub += f" · {num(a['points'])} pts at the top"
+    lines = [f"📊 Drivers' championship after round {snap['round']}:", "",
+             f"1️⃣ {a['name']}: {num(a['points'])} pts",
+             f"2️⃣ {b['name']}: {num(b['points'])} pts (-{num(b['gap_to_leader'])})",
+             f"3️⃣ {c['name']}: {num(c['points'])} pts (-{num(c['gap_to_leader'])})", ""]
+    close = min(ds[1:10], key=lambda r: r["gap_to_car_ahead"])
+    if close["gap_to_car_ahead"] <= 10:
+        ahead = ds[close["pos"] - 2]
+        if close["gap_to_car_ahead"] == 0:
+            lines += [f"🔥 {close['name']} and {ahead['name']} are level on points in the fight for P{ahead['pos']}.", ""]
+        else:
+            lines += [f"🔥 Tightest gap in the top 10: {close['name']} is just {num(close['gap_to_car_ahead'])} behind {ahead['name']} for P{ahead['pos']}.", ""]
+    lines.append("Who takes the title? 👇")
+    tags = ["DriversChampionship", "F1Standings", surname(a["name"]), surname(b["name"])]
+    return headline, sub, "\n".join(lines), tags
+
+
+def constructor_standings(snap, rng):
+    cs = snap["constructor_standings"]
+    a = cs[0]
+    battle = min(cs[1:], key=lambda r: r["gap_to_car_ahead"])
+    ahead = cs[battle["pos"] - 2]
+    if battle["gap_to_car_ahead"] <= 25:
+        headline = pick(rng, [f"The fight for P{ahead['pos']}", f"{ahead['team']} vs {battle['team']}"])
+        sub = f"{num(battle['gap_to_car_ahead'])} points between P{ahead['pos']} and P{battle['pos']}"
+    else:
+        headline = pick(rng, [f"{a['team']} on top", f"{a['team']} lead the way"])
+        sub = f"{num(cs[1]['gap_to_leader'])} points clear of {cs[1]['team']}"
+    lines = [f"🏗️ Constructors' championship after round {snap['round']}:", "",
+             f"🥇 {a['team']}: {num(a['points'])} pts"] + \
+            [f"P{r['pos']} {r['team']}: {num(r['points'])} pts (-{num(r['gap_to_leader'])})" for r in cs[1:5]] + \
+            ["", f"🔥 Closest battle: {ahead['team']} vs {battle['team']}, separated by {num(battle['gap_to_car_ahead'])} points.",
+             "", "Which team finishes the season strongest? 👇"]
+    tags = ["ConstructorsChampionship", "F1Teams", TEAM_TAGS.get(a["team_id"], a["team"]),
+            TEAM_TAGS.get(battle["team_id"], battle["team"])]
+    return headline, sub, "\n".join(lines), tags
+
+
+def head_to_head(snap, rng):
+    h = snap["teammate_quali_h2h"]
+    dom = max(h, key=lambda r: abs(r["a_wins"] - r["b_wins"]))
+    close = min(h, key=lambda r: abs(r["a_wins"] - r["b_wins"]))
+    win = lambda r: (r["a_name"], r["a_wins"], r["b_name"], r["b_wins"]) if r["a_wins"] >= r["b_wins"] \
+        else (r["b_name"], r["b_wins"], r["a_name"], r["a_wins"])
+    dn, dw, ln, lw = win(dom)
+    headline = pick(rng, ["Who rules the garage?", "Teammate wars: qualifying", "Beat your teammate"])
+    sub = f"Qualifying head-to-heads after round {snap['round']}"
+    lines = ["⚔️ The first rival is always your teammate. Saturday scores so far:", ""] + \
+            [f"{r['team']}: {r['a']} {r['a_wins']}–{r['b_wins']} {r['b']}" for r in h] + \
+            ["", f"💪 Most one-sided: {dn} leads {ln} {dw}–{lw}."]
+    cn, cw, cl, clw = win(close)
+    if close is not dom:
+        lines.append(f"🤏 Closest: {cn} vs {cl}, {cw}–{clw}.")
+    lines += ["", "Which teammate battle surprises you most? 👇"]
+    return headline, sub, "\n".join(lines), ["Qualifying", "TeammateBattle", "HeadToHead", surname(dn)]
+
+
+METRIC_TAGS = {"wins": "F1Wins", "podiums": "F1Podiums", "poles": "PolePosition", "front_rows": "FrontRow",
+               "points_finishes": "Consistency", "dnfs": "DNF", "fastest_laps": "FastestLap",
+               "positions_gained": "Overtakes", "avg_finish": "F1Analytics"}
+STAT_HEADLINES = {
+    "wins": ["{s}: {v} wins and counting", "Most wins: {s}"],
+    "podiums": ["{s}, podium machine", "{v} podiums for {s}"],
+    "poles": ["{s} owns Saturday", "Pole king: {s}"],
+    "front_rows": ["{s} lives on the front row", "Front-row regular: {s}"],
+    "points_finishes": ["Mr Consistent: {s}", "{s} keeps scoring"],
+    "dnfs": ["The unluckiest driver?", "Retirements: who's suffered most?"],
+    "fastest_laps": ["{s}, fastest of all", "Fastest-lap king: {s}"],
+    "positions_gained": ["{s}, the overtaking master", "Most places gained: {s}"],
+    "avg_finish": ["{s}: best average finish", "Who finishes highest on average?"],
+}
+
+
+def stat_spotlight(snap, rng, metric):
+    rev = metric == "avg_finish"
+    ds = snap["season_stats"]
+    if rev:
+        ds = [r for r in ds if r["starts"] >= max(3, snap["round"] // 2)]
+    ds = sorted(ds, key=lambda r: (r[metric] if rev else -r[metric], r["name"]))
+    a = ds[0]
+    label = METRIC_LABELS[metric]
+    headline = pick(rng, STAT_HEADLINES[metric]).format(s=surname(a["name"]), v=num(a[metric]))
+    sub = f"{label} in {snap['season']}, after round {snap['round']}"
+    lines = [f"📊 {label}, {snap['season']} season so far:", ""] + \
+            [f"{i + 1}. {r['name']} ({r['team']}): {num(r[metric])}" for i, r in enumerate(ds[:5])] + \
+            ["", f"👀 {a['name']} has {num(a[metric])} from {a['starts']} starts.", "",
+             "Did you expect this leaderboard? 👇"]
+    return headline, sub, "\n".join(lines), [f"F1Stats{snap['season']}", surname(a["name"]), METRIC_TAGS[metric]]
+
+
+# --------------------------------------------------------------------------- entry point
+def write(cfg, snap, history, types, metrics):
+    rng = random.Random(snap["today"])
+    # Least-recently-used type among the allowed ones
+    last_used = {t: -1 for t in types}
+    for i, h in enumerate(history):
+        if h["post_type"] in last_used:
+            last_used[h["post_type"]] = i
+    ptype = min(types, key=lambda t: (last_used[t], types.index(t)))
+    metric = None
+    if ptype == "stat_spotlight":
+        # pick the fresh metric with the clearest leader (skip metrics where the leader has zero)
+        def lead(m):
+            vals = sorted((r[m] for r in snap["season_stats"]), reverse=(m != "avg_finish"))
+            return (vals[0] - vals[1]) if len(vals) > 1 else 0
+        usable = [m for m in metrics if m == "avg_finish" or max(r[m] for r in snap["season_stats"]) > 0]
+        metric = max(usable or metrics, key=lambda m: abs(lead(m)) + rng.random())
+        h, s, c, t = stat_spotlight(snap, rng, metric)
+    else:
+        h, s, c, t = globals()[ptype](snap, rng)
+    return {"post_type": ptype, "metric": metric, "headline": h, "subline": s,
+            "caption": c, "hashtags": hashtags(cfg, t, snap["season"])}
