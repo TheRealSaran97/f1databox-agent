@@ -304,8 +304,9 @@ def youtube_short(cfg, snap, post, fmt, stem, caption_body, tags):
     yt = cfg.get("youtube_shorts") or {}
     video = POSTS / f"{stem}.mp4"
     if not video.exists():
-        track = post.get("_music_path") or pick_music(cfg, post["post_type"], stem)[1]
-        design.reel(cfg, snap, post, video, audio=track)
+        name, track = (post.get("_music"), post.get("_music_path")) if post.get("_music_path") \
+            else pick_music(cfg, post["post_type"], stem)
+        design.reel(cfg, snap, post, video, audio=track, track_name=name)
     url = host_files(cfg, [video])[0]
     title = f"{post['headline']} | F1 stats #Shorts"[:100]
     yt_tags = ", ".join(t for t in post["hashtags"][:12])
@@ -446,7 +447,7 @@ def main():
                 video = POSTS / f"{stem}.mp4"
                 track_name, track = pick_music(cfg, post["post_type"], stem, history)
                 post["_music"], post["_music_path"] = track_name, track
-                design.reel(cfg, snap, post, video, audio=track)
+                design.reel(cfg, snap, post, video, audio=track, track_name=track_name)
                 log(f"Reel rendered: {video} (music: {track_name or 'none'})")
                 if args.dry_run:
                     break

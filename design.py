@@ -113,14 +113,24 @@ class Card:
         mid = y + (h - 8) // 2
         d.text((M + 30, mid), str(pos), font=anton(int(h * 0.5)), fill=WHITE if pos != 1 else RED, anchor="lm")
         x = M + 110
-        vf = mont(int(h * 0.34), 800)
+        vf = mont(int(h * 0.36), 800)
         vw = d.textlength(value, font=vf)
-        nf = self.fit_text(name.upper(), lambda s: mont(s, 800), W - M - 30 - vw - 30 - x, int(h * 0.34))
-        if sub and h >= 74:
-            d.text((x, mid - 4), name.upper(), font=nf, fill=WHITE, anchor="ls")
-            d.text((x, mid + 6), sub, font=mont(int(h * 0.24), 500), fill=GREY, anchor="lt")
-        else:
-            d.text((x, mid), name.upper(), font=nf, fill=WHITE, anchor="lm")
+        # F1-TV style: small first name + bold SURNAME (much easier to read than all-caps)
+        parts = name.split()
+        first, last = (" ".join(parts[:-1]) + " ", parts[-1].upper()) if len(parts) > 1 and sub else ("", name.upper())
+        room = W - M - 30 - vw - 30 - x
+        size = int(h * 0.38)
+        while size > 16 and d.textlength(first, font=mont(int(size * 0.8), 500)) + d.textlength(last, font=mont(size, 800)) > room:
+            size -= 2
+        lf, ff = mont(size, 800), mont(int(size * 0.8), 500)
+        has_sub = sub and h >= 74
+        anchor = "ls" if has_sub else "lm"
+        yy = mid - 4 if has_sub else mid
+        if first:
+            d.text((x, yy), first, font=ff, fill=(200, 204, 214), anchor=anchor)
+        d.text((x + d.textlength(first, font=ff), yy), last, font=lf, fill=WHITE, anchor=anchor)
+        if has_sub:
+            d.text((x, mid + 6), sub, font=mont(max(18, int(h * 0.25)), 500), fill=(150, 156, 170), anchor="lt")
         d.text((W - M - 26, mid), value, font=vf, fill=value_col, anchor="rm")
 
     def save(self, path):
@@ -463,7 +473,17 @@ def _ease(x):
     return 1 - (1 - x) ** 3
 
 
-def reel(cfg, snap, post, out_path, seconds=11, audio=None):
+def reel(cfg, snap, post, out_path, seconds=11, audio=None, track_name=None):
+    """Animated 9:16 Reel (motion.py). Falls back to the simpler wipe-in Reel if anything goes wrong."""
+    try:
+        import motion
+        return motion.render(cfg, snap, post, out_path, audio=audio, track_name=track_name)
+    except Exception as e:  # noqa: BLE001
+        print(f"Animated Reel failed ({e}); using the simple Reel instead")
+        return reel_simple(cfg, snap, post, out_path, seconds, audio)
+
+
+def reel_simple(cfg, snap, post, out_path, seconds=11, audio=None):
     """Animated 9:16 Reel: header first, then each row wipes in left-to-right (bars 'grow')."""
     import subprocess
 
