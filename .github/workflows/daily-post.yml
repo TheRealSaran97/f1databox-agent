@@ -3,9 +3,9 @@ name: Daily Instagram post
 on:
   schedule:
     # Race weekends (Fri-Mon UTC): check every 15 min so results post within minutes of being published
-    - cron: "*/15 * * * 5,6,0,1"
+    - cron: "4,19,34,49 * * * 5,6,0,1"
     # Other days: check hourly (the daily post goes out on the first check after daily_post_hour)
-    - cron: "7 * * * 2,3,4"
+    - cron: "41 * * * 2,3,4"
   workflow_dispatch:          # lets you trigger a run manually from the Actions tab
     inputs:
       force:
