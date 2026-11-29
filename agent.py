@@ -39,7 +39,7 @@ EVENT_TYPES = ("race_result", "sprint_result", "qualifying_result")
 CLAUDE_TYPES = {"race_result", "race_preview", "driver_standings", "constructor_standings", "head_to_head", "stat_spotlight"}
 
 
-def plan(cfg, snap, history, now):
+def plan(cfg, snap, history, now, force=False):
     """Decide what (if anything) to post on this run.
 
     Instant posts: race / sprint / qualifying results as soon as the data is published.
@@ -68,9 +68,9 @@ def plan(cfg, snap, history, now):
         return ["qualifying_result"], f"{q['race']} qualifying result is out", "event"
 
     # Daily post
-    if any(h["date"] == today and h.get("kind", "daily") == "daily" for h in history):
+    if not force and any(h["date"] == today and h.get("kind", "daily") == "daily" for h in history):
         return None, "today's daily post is already done", None
-    if now.hour < cfg.get("daily_post_hour", 19):
+    if now.hour < cfg.get("daily_post_hour", 19) and not force:
         return None, f"waiting for {cfg.get('daily_post_hour', 19)}:00 for the daily post", None
     if nx and 0 <= nx["days_to_race"] <= 3 and ("race_preview", int(nx["season"]), nx["round"]) not in done:
         return ["race_preview"], f"{nx['race']} is in {nx['days_to_race']} day(s)", "daily"
@@ -372,8 +372,6 @@ def main():
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
     history = json.loads(HISTORY.read_text()) if HISTORY.exists() else []
     now = dt.datetime.now(ZoneInfo(cfg["display_timezone"]))
-    if args.force:
-        now = now.replace(hour=23)
 
     state_file = ROOT / "state.json"
     state = json.loads(state_file.read_text()) if state_file.exists() else {}
@@ -383,7 +381,7 @@ def main():
 
     log("Fetching live F1 data...")
     snap = f1data.snapshot(now.date())
-    types, reason, kind = plan(cfg, snap, history, now)
+    types, reason, kind = plan(cfg, snap, history, now, args.force)
     log(f"Season {snap['season']} round {snap['round']} | {reason} | options: {types}")
     if not types:
         return
