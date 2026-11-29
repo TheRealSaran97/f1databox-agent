@@ -346,6 +346,12 @@ def main():
     if args.force:
         now = now.replace(hour=23)
 
+    state_file = ROOT / "state.json"
+    state = json.loads(state_file.read_text()) if state_file.exists() else {}
+    if state.get("paused_until") and not args.force and dt.datetime.fromisoformat(state["paused_until"]) > now:
+        log(f"Paused until {state['paused_until']} after Instagram error: {state.get('reason', '')[:160]}")
+        return
+
     log("Fetching live F1 data...")
     snap = f1data.snapshot(now.date())
     types, reason, kind = plan(cfg, snap, history, now)
@@ -415,6 +421,16 @@ def main():
             break
         except Exception as e:
             log(f"{f} failed: {e}")
+            msg = str(e)
+            blocked = any(k in msg for k in ('"code":190', '"code":200', '"code":10,', "API access blocked",
+                                             "Error validating access token"))
+            if blocked and not args.dry_run:
+                # Account/token problem: other formats won't help, and hammering the API can make blocks worse.
+                hours = cfg.get("pause_hours_after_block", 3)
+                until = (now + dt.timedelta(hours=hours)).isoformat(timespec="minutes")
+                state_file.write_text(json.dumps({"paused_until": until, "reason": msg[:300]}, indent=2))
+                log(f"Instagram refused access; pausing posts until {until}. Fix the token/app, then run with 'Post now'.")
+                raise
             if f == attempts[-1]:
                 raise
     if args.dry_run:
@@ -431,6 +447,8 @@ def main():
                     "season": season_for, "round": round_for.get(post["post_type"], snap["round"]),
                     "headline": post["headline"], "media_id": media_id, "permalink": link})
     HISTORY.write_text(json.dumps(history, indent=2, ensure_ascii=False))
+    if state_file.exists():
+        state_file.unlink()
     log(f"Published {fmt}! {link}")
 
     if (cfg.get("youtube_shorts") or {}).get("enabled") and \
