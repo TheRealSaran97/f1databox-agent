@@ -14,13 +14,12 @@ from zoneinfo import ZoneInfo
 from PIL import Image, ImageDraw, ImageFilter
 
 import design
-from design import BG, GREY, RED, WHITE, anton, mont
+from design import WHITE, anton, mont
 
 RW, RH = 1080, 1920
 FPS = 30
 X0, X1 = 64, 1080 - 150          # keep clear of Instagram's right-hand buttons
 TOP, BOTTOM = 250, 1500          # keep clear of the top bar and the caption
-PANEL = (26, 29, 38)
 GOLD = (255, 196, 0)
 
 # BPM and the moment the beat "drops" for each soundtrack, so the animation lands on the music
@@ -116,7 +115,7 @@ def rows_for(cfg, snap, post):
         rows.append(dict(section=f"Schedule ({cfg['display_timezone_label']})"))
         for label, iso in list(nx["sessions"].items())[-4:]:
             when = dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(tz)
-            rows.append(dict(pos="", colour=RED if label == "Race" else GREY, first="", last=label,
+            rows.append(dict(pos="", colour=design.HIGHLIGHT if label == "Race" else design.GREY, first="", last=label,
                              sub="", value=when.strftime("%a %H:%M")))
         hist = nx.get("history")
         if hist and hist["recent_winners"]:
@@ -136,11 +135,12 @@ def rows_for(cfg, snap, post):
 
 # ----------------------------------------------------------------------------- drawing helpers
 def _bg():
-    img = Image.new("RGB", (RW, RH), BG)
+    img = Image.new("RGB", (RW, RH), design.BG)
     d = ImageDraw.Draw(img)
     for y in range(RH):  # soft vertical gradient
         k = y / RH
-        d.line([(0, y), (RW, y)], fill=(int(11 + 10 * k), int(13 + 6 * k), int(18 + 14 * k)))
+        b = design.BG
+        d.line([(0, y), (RW, y)], fill=(int(b[0] + 10 * k), int(b[1] + 8 * k), int(b[2] + 14 * k)))
     return img
 
 
@@ -179,14 +179,14 @@ def _row_tile(r, w, h):
     tile = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(tile)
     if r.get("section"):
-        d.text((4, h - 14), " ".join(r["section"].upper()), font=mont(24, 800), fill=GREY, anchor="ls")
+        d.text((4, h - 14), " ".join(r["section"].upper()), font=mont(24, 800), fill=design.GREY, anchor="ls")
         return tile
-    d.rounded_rectangle([0, 6, w, h - 6], radius=18, fill=PANEL)
+    d.rounded_rectangle([0, 6, w, h - 6], radius=18, fill=design.PANEL)
     d.rounded_rectangle([0, 6, 12, h - 6], radius=6, fill=r["colour"])
     x = 34
     if r.get("medal"):
         d.ellipse([x, h / 2 - 26, x + 52, h / 2 + 26], fill=r["medal"])
-        d.text((x + 26, h / 2), r["pos"], font=anton(32), fill=BG, anchor="mm")
+        d.text((x + 26, h / 2), r["pos"], font=anton(32), fill=design.BG, anchor="mm")
         x += 76
     elif r.get("pos"):
         pf = anton(int(h * 0.48) if len(r["pos"]) <= 2 else int(h * 0.34))
@@ -247,7 +247,7 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=12.0)
     block_h = len(hl) * int(size * 1.05)
     y = RH // 2 - block_h // 2 - 40
     kf = _fit(hd, " ".join(kicker), lambda s: mont(s, 800), X1 - X0 + 60, 30, 18)
-    hd.text((X0, y - 60), " ".join(kicker), font=kf, fill=RED)
+    hd.text((X0, y - 60), " ".join(kicker), font=kf, fill=design.RED)
     for ln in hl:
         hd.text((X0, y), ln, font=anton(size), fill=WHITE)
         bottom = hd.textbbox((X0, y), ln, font=anton(size))[3]
@@ -260,7 +260,7 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=12.0)
     # --- compact header for the data scene
     header = Image.new("RGBA", (RW, 360), (0, 0, 0, 0))
     hh = ImageDraw.Draw(header)
-    hh.text((X0, 10), " ".join(kicker), font=_fit(hh, " ".join(kicker), lambda s: mont(s, 800), X1 - X0 + 60, 26, 16), fill=RED)
+    hh.text((X0, 10), " ".join(kicker), font=_fit(hh, " ".join(kicker), lambda s: mont(s, 800), X1 - X0 + 60, 26, 16), fill=design.RED)
     size = 96
     while size > 56:
         cl = _wrap(hh, head, anton(size), X1 - X0 + 40)
@@ -285,11 +285,11 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=12.0)
         hero_h = 250 if hero.get("num") is not None else 210
         hero_tile = Image.new("RGBA", (X1 - X0 + 86, hero_h), (0, 0, 0, 0))
         hdz = ImageDraw.Draw(hero_tile)
-        hdz.rounded_rectangle([0, 0, hero_tile.width, hero_h - 16], radius=22, fill=PANEL)
+        hdz.rounded_rectangle([0, 0, hero_tile.width, hero_h - 16], radius=22, fill=design.PANEL)
         if hero.get("colour"):
             hdz.rounded_rectangle([0, 0, 14, hero_h - 16], radius=7, fill=hero["colour"])
         lbl = " ".join(hero["label"].upper())
-        hdz.text((40, 26), lbl, font=_fit(hdz, lbl, lambda s: mont(s, 800), hero_tile.width - 70, 22, 14), fill=GREY)
+        hdz.text((40, 26), lbl, font=_fit(hdz, lbl, lambda s: mont(s, 800), hero_tile.width - 70, 22, 14), fill=design.GREY)
         if hero.get("last"):
             nx = 330
             hdz.text((nx, 120), (hero["first"] + " ") if hero["first"] else "", font=mont(34, 500), fill=(200, 204, 214), anchor="ls")
@@ -310,15 +310,15 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=12.0)
     outro = Image.new("RGBA", (RW, RH), (0, 0, 0, 0))
     od = ImageDraw.Draw(outro)
     od.rounded_rectangle([X0 - 10, 640, RW - X0 + 10, 1300], radius=36, fill=(18, 20, 28, 245))
-    od.rounded_rectangle([X0 - 10, 640, RW - X0 + 10, 652], radius=6, fill=RED)
+    od.rounded_rectangle([X0 - 10, 640, RW - X0 + 10, 652], radius=6, fill=design.RED)
     od.text((RW // 2, 760), "FOLLOW", font=anton(130), fill=WHITE, anchor="mm")
-    od.text((RW // 2, 880), cfg["handle"], font=mont(56, 800), fill=RED, anchor="mm")
+    od.text((RW // 2, 880), cfg["handle"], font=mont(56, 800), fill=design.RED, anchor="mm")
     od.text((RW // 2, 950), "The numbers behind every race", font=mont(34, 500), fill=(200, 204, 214), anchor="mm")
     yy = 1050
     for ln in _wrap(od, "📩 " + share if False else share, mont(36, 700), RW - 2 * X0 - 40)[:2]:
         od.text((RW // 2, yy), ln, font=mont(36, 700), fill=WHITE, anchor="mm")
         yy += 50
-    od.text((RW // 2, 1220), "SAVE IT  ·  SHARE IT", font=mont(28, 800), fill=GREY, anchor="mm")
+    od.text((RW // 2, 1220), "SAVE IT  ·  SHARE IT", font=mont(28, 800), fill=design.GREY, anchor="mm")
 
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RW}x{RH}",
            "-r", str(FPS), "-i", "-"]
@@ -340,7 +340,7 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=12.0)
         frame.paste(lines.crop((off, 0, off + RW, RH)), (0, 0), lines.crop((off, 0, off + RW, RH)))
         d = ImageDraw.Draw(frame)
         # progress bar + handle
-        d.rectangle([0, 0, int(RW * t / seconds), 8], fill=RED)
+        d.rectangle([0, 0, int(RW * t / seconds), 8], fill=design.RED)
         d.text((X0, 190), cfg["handle"], font=mont(28, 800), fill=(200, 204, 214))
 
         if t < hook_end + 0.35:
@@ -368,9 +368,9 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=12.0)
                     if hero.get("num") is not None:
                         v = hero["num"] * ease_out((t - t0) / 1.0)
                         txt = str(int(round(v))) if float(hero["num"]).is_integer() else f"{v:.2f}"
-                        td.text((40, 150), txt, font=anton(150), fill=RED, anchor="lm")
+                        td.text((40, 150), txt, font=anton(150), fill=design.HIGHLIGHT, anchor="lm")
                     else:
-                        td.text((40, 128), hero["text"], font=anton(112 if len(hero["text"]) > 4 else 124), fill=RED, anchor="lm")
+                        td.text((40, 128), hero["text"], font=anton(112 if len(hero["text"]) > 4 else 124), fill=design.RED, anchor="lm")
                     ta = tile.getchannel("A").point(lambda v: int(v * pr))
                     frame.paste(tile, (X0 - 20 + int(120 * (1 - pr)), hero_y), ta)
                 t0 += beat
@@ -400,13 +400,13 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=12.0)
                 val = _value_text(r, (t - ts - 0.1) / 0.9)
                 if val:
                     vf = _fit(d, val, lambda s: mont(s, 800), 220, int(row_h * 0.36), 22)
-                    col = GOLD if r.get("pos") == "1" and not r.get("medal") else WHITE
+                    col = design.HIGHLIGHT if r.get("pos") == "1" and not r.get("medal") else WHITE
                     d.text((x + row_w - 26, y + row_h // 2 - 2), val, font=vf, fill=col, anchor="rm")
                 # P1 pulse once everything is in
                 if r.get("pos") == "1" and t > t0 + len(rows) * stagger + 0.3:
                     k = 0.5 + 0.5 * abs(__import__("math").sin((t - t0) * 3.2))
                     d.rounded_rectangle([x - 2, y + 4, x + row_w + 2, y + row_h - 4], radius=19,
-                                        outline=(int(255 * k), int(196 * k), 0), width=3)
+                                        outline=tuple(int(c * k) for c in design.HIGHLIGHT), width=3)
         if t >= outro_start:
             po = ease_back((t - outro_start) / 0.45)
             dim = Image.new("RGBA", (RW, RH), (8, 9, 12, int(170 * min(1, (t - outro_start) / 0.3))))

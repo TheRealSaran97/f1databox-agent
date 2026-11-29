@@ -389,6 +389,7 @@ def main():
         return diagnose(yaml.safe_load((ROOT / "config.yaml").read_text()))
 
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
+    design.apply_theme(cfg.get("theme", "classic"))
     history = json.loads(HISTORY.read_text()) if HISTORY.exists() else []
     now = dt.datetime.now(ZoneInfo(cfg["display_timezone"]))
 

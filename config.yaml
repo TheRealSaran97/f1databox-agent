@@ -4,6 +4,9 @@ account_description: "a Formula 1 data page. Every post is a clean, stat-driven 
 voice: "sharp, confident, data-nerd energy. Short lines. Lets numbers do the talking. Light banter, never toxic toward drivers or fans."
 hashtags_per_post: 15
 
+# ---- Look ----
+theme: classic             # classic (black/red) | cyan | lime | amber
+
 # ---- When to post ----
 daily_post_hour: 19        # one regular post per day, at/after this hour (display_timezone)
 max_posts_per_day: 4       # safety cap (results + daily)

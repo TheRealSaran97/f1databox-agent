@@ -12,7 +12,29 @@ BG = (11, 13, 18)
 PANEL = (24, 27, 35)
 WHITE = (245, 246, 248)
 GREY = (140, 146, 160)
-RED = (232, 32, 40)
+RED = (232, 32, 40)        # brand accent (kickers, handle, buttons): set by the theme
+HIGHLIGHT = (255, 196, 0)  # race moments: P1, pole time, hero numbers
+NEG = (232, 32, 40)        # "lost places" arrows stay red in every theme
+STRIPE = (17, 19, 26)
+ON_ACCENT = (245, 246, 248)
+
+THEMES = {
+    # name:  background,     panels,          small text,       brand accent,    race-moment highlight
+    "classic": ((11, 13, 18), (24, 27, 35), (165, 170, 184), (232, 32, 40), (255, 196, 0)),
+    "cyan":    ((7, 12, 22), (18, 27, 42), (160, 178, 198), (0, 224, 255), (255, 59, 48)),
+    "lime":    ((8, 8, 8), (26, 26, 26), (172, 172, 172), (184, 255, 46), (255, 59, 48)),
+    "amber":   ((16, 13, 10), (34, 28, 22), (184, 170, 152), (255, 168, 38), (255, 59, 48)),
+}
+
+
+def apply_theme(name):
+    """Switch every colour used by the cards and Reels (config.yaml -> theme)."""
+    global BG, PANEL, GREY, RED, HIGHLIGHT, STRIPE, ON_ACCENT
+    bg, panel, grey, accent, hi = THEMES.get(name, THEMES["classic"])
+    BG, PANEL, GREY, RED, HIGHLIGHT = bg, panel, grey, accent, hi
+    STRIPE = tuple(min(255, c + 7) for c in bg)
+    lum = 0.2126 * accent[0] + 0.7152 * accent[1] + 0.0722 * accent[2]
+    ON_ACCENT = (10, 12, 16) if lum > 150 else (245, 246, 248)   # readable text on accent buttons
 GREEN = (46, 204, 113)
 PURPLE = (170, 90, 255)
 
@@ -49,7 +71,7 @@ class Card:
         self.d = ImageDraw.Draw(self.img)
         d = self.d
         for i in range(-H, W, 28):  # faint diagonal speed lines, top-right
-            d.line([(i + 700, 0), (i + 700 + 380, 380)], fill=(17, 19, 26), width=10)
+            d.line([(i + 700, 0), (i + 700 + 380, 380)], fill=STRIPE, width=10)
         d.rectangle([0, 0, W, 10], fill=RED)
         d.text((M, 52), cfg["handle"], font=mont(30, 800), fill=WHITE)
         right = f"{snap['season']}  ·  ROUND {snap['round']}/{snap['total_rounds']}"
@@ -111,7 +133,7 @@ class Card:
             d.rounded_rectangle([M + 8, y + h - 18, x1, y + h - 12], radius=3, fill=colour)
         d.rectangle([M, y, M + 8, y + h - 8], fill=colour)
         mid = y + (h - 8) // 2
-        d.text((M + 30, mid), str(pos), font=anton(int(h * 0.5)), fill=WHITE if pos != 1 else RED, anchor="lm")
+        d.text((M + 30, mid), str(pos), font=anton(int(h * 0.5)), fill=WHITE if pos != 1 else HIGHLIGHT, anchor="lm")
         x = M + 110
         vf = mont(int(h * 0.36), 800)
         vw = d.textlength(value, font=vf)
@@ -165,7 +187,7 @@ def classification(card, results):
             card.d.rounded_rectangle([x - 70, mid - 16, x - 14, mid + 16], radius=6, fill=PURPLE)
             card.d.text((x - 42, mid), "FL", font=mont(20, 800), fill=WHITE, anchor="mm")
         if delta:
-            col = GREEN if delta > 0 else RED
+            col = GREEN if delta > 0 else NEG
             tri = [(x, mid + 8), (x + 16, mid + 8), (x + 8, mid - 8)] if delta > 0 else \
                   [(x, mid - 8), (x + 16, mid - 8), (x + 8, mid + 8)]
             card.d.polygon(tri, fill=col)
@@ -204,7 +226,7 @@ def stat_spotlight(card, snap, post):
     d.rectangle([M, y, M + 12, y + 230], fill=card.team(lead["team_id"]))
     d.text((M + 50, y + 26), card.spaced(METRIC_LABELS[m].upper())[:60], font=mont(22, 800), fill=GREY)
     big = _n(lead[m])
-    d.text((M + 44, y + 135), big, font=anton(150), fill=RED, anchor="lm")
+    d.text((M + 44, y + 135), big, font=anton(150), fill=HIGHLIGHT, anchor="lm")
     bx = M + 80 + d.textlength(big, font=anton(150))
     nf = card.fit_text(lead["name"].upper(), lambda s: anton(s), W - M - 40 - bx, 64, 30)
     d.text((bx, y + 125), lead["name"].upper(), font=nf, fill=WHITE, anchor="ls")
@@ -263,7 +285,7 @@ def race_preview(card, snap, _):
     yy = y + 64
     for label, iso in sess:
         t = dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(tz)
-        d.text((M + 30, yy), label.upper(), font=mont(30, 800), fill=WHITE if label != "Race" else RED)
+        d.text((M + 30, yy), label.upper(), font=mont(30, 800), fill=WHITE if label != "Race" else HIGHLIGHT)
         txt = t.strftime("%a %d %b  ·  %H:%M")
         d.text((W - M - 30, yy), txt, font=mont(30, 600), fill=WHITE, anchor="ra")
         yy += 58
@@ -292,7 +314,7 @@ def qualifying_result(card, snap, post):
     h = _rows_layout(card, len(q))
     for i, r in enumerate(q):
         card.row(card.top + i * h, h, r["pos"], card.team(r["team_id"]), r["name"], r["team"],
-                 r["time"] if i == 0 else r["gap"], value_col=RED if i == 0 else WHITE)
+                 r["time"] if i == 0 else r["gap"], value_col=HIGHLIGHT if i == 0 else WHITE)
 
 
 def on_this_day(card, snap, post):
@@ -367,7 +389,7 @@ def _base(cfg):
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
     for i in range(-H, W, 28):
-        d.line([(i + 700, 0), (i + 700 + 380, 380)], fill=(17, 19, 26), width=10)
+        d.line([(i + 700, 0), (i + 700 + 380, 380)], fill=STRIPE, width=10)
     d.rectangle([0, 0, W, 10], fill=RED)
     d.text((M, 52), cfg["handle"], font=mont(30, 800), fill=WHITE)
     return img, d
@@ -399,13 +421,14 @@ def cover_slide(cfg, snap, post, path):
     y = 390
     for ln in lines[:3]:
         d.text((M, y), ln, font=anton(size), fill=WHITE)
+        bottom = d.textbbox((M, y), ln, font=anton(size))[3]
         y += int(size * 1.08)
-    y += 30
+    y = bottom + 36
     for ln in _wrap(d, post["subline"], mont(38, 500), W - 2 * M)[:3]:
         d.text((M, y), ln, font=mont(38, 500), fill=GREY)
         y += 52
     d.rounded_rectangle([W - M - 260, H - 170, W - M, H - 100], radius=35, fill=RED)
-    d.text((W - M - 130, H - 135), "SWIPE  →", font=mont(30, 800), fill=WHITE, anchor="mm")
+    d.text((W - M - 130, H - 135), "SWIPE  →", font=mont(30, 800), fill=ON_ACCENT, anchor="mm")
     img.save(path, "JPEG", quality=93)
 
 
@@ -421,7 +444,7 @@ def cta_slide(cfg, snap, post, path):
     for icon, text in (("1", "Save it for the next race"), ("2", post.get("question", "Tell us your take in the comments")),
                        ("3", f"Follow {cfg['handle']} for the numbers behind every race")):
         d.ellipse([M, y, M + 56, y + 56], fill=RED)
-        d.text((M + 28, y + 28), icon, font=anton(30), fill=WHITE, anchor="mm")
+        d.text((M + 28, y + 28), icon, font=anton(30), fill=ON_ACCENT, anchor="mm")
         for j, ln in enumerate(_wrap(d, text, mont(32, 600), W - 2 * M - 90)[:2]):
             d.text((M + 86, y + 12 + j * 42), ln, font=mont(32, 600), fill=WHITE)
         y += 120
@@ -494,7 +517,7 @@ def reel_simple(cfg, snap, post, out_path, seconds=11, audio=None):
     frame_bg = Image.new("RGB", (RW, RH), BG)
     fd = ImageDraw.Draw(frame_bg)
     for i in range(-RH, RW, 28):
-        fd.line([(i + 600, 0), (i + 600 + 500, 500)], fill=(17, 19, 26), width=10)
+        fd.line([(i + 600, 0), (i + 600 + 500, 500)], fill=STRIPE, width=10)
     top_y = (RH - H) // 2
     hook = post.get("reel_hook", "F1 in numbers").upper()
     fd.text((RW // 2, top_y - 70), Card.spaced(hook)[:60], font=mont(30, 800), fill=RED, anchor="mm")
