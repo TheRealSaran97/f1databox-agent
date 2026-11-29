@@ -30,7 +30,7 @@ formats:
 music:
   enabled: true
   tracks:
-    race:  audio/race.mp3    # F1 start lights -> engine rev -> lights out, full-throttle beat
+    race:  audio/race.mp3    # F1: start lights + V10 throttle blips -> lights out, V10 launch, trap/EDM drop
     hype:  audio/hype.mp3    # fast four-on-the-floor, arpeggios
     tense: audio/tense.mp3   # ticking clock, pulsing bass
     epic:  audio/epic.mp3    # big toms, wide pads

@@ -170,6 +170,78 @@ def light_tick(f=1200):
     return stereo(x)
 
 
+# ----------------------------------------------------------------------------- V10 engine
+def rpm_launch(gears=4, start=11000, redline=18800, drop=3600, first=0.75, step=1.12, cut=0.04):
+    """RPM curve for a launch through the gears: rev to redline, ~40 ms ignition cut, drop, repeat."""
+    segs, cuts, rpm, dur = [], [], start, first
+    for g in range(gears):
+        n = int(dur * SR)
+        x = np.linspace(0, 1, n)
+        segs.append(rpm + (redline - rpm) * (1 - (1 - x) ** 1.6))   # pulls hard, flattens near redline
+        cuts.append(sum(len(a) for a in segs))
+        c = np.linspace(redline, redline - drop, int(cut * SR))
+        segs.append(c)
+        rpm, dur = redline - drop, dur * step
+    return np.concatenate(segs), [c / SR for c in cuts]
+
+
+def v10(rpm, cuts=(), seed=3):
+    """Physically inspired V10: 5 combustion pulses per crank revolution (10 cyl, 4-stroke),
+    uneven cylinder pulses for rasp, exhaust resonances, intake roar, gearbox whine, shift cracks."""
+    r = np.random.default_rng(seed)
+    n = len(rpm)
+    jitter = lp(r.standard_normal(n), 25)
+    rpm = rpm * (1 + 0.012 * jitter / (np.std(jitter) + 1e-9))   # real engines never hold a perfectly steady pitch
+    revs = np.cumsum(rpm / 60.0) / SR                  # crank revolutions
+    ev = np.floor(revs * 5).astype(np.int64)            # firing event index
+    fire = np.zeros(n)
+    idx = np.nonzero(np.diff(ev, prepend=ev[0]))[0]
+    cyl_gain = r.uniform(0.62, 1.38, 10)                # each cylinder different -> V10 rasp
+    fire[idx] = cyl_gain[ev[idx] % 10] * (1 + 0.08 * r.standard_normal(len(idx)))
+    for c in cuts:                                      # ignition cut on upshift
+        a, b = int(c * SR), int((c + 0.035) * SR)
+        fire[a:b] *= 0.08
+    # exhaust: fixed resonances (formants) excited by each combustion pulse
+    t = tt(0.012)
+    ir = sum(np.exp(-t * d) * np.sin(2 * np.pi * f * t) * g
+             for f, d, g in ((620, 260, 0.7), (1450, 380, 1.0), (2900, 600, 0.8), (4300, 900, 0.5), (6100, 1400, 0.25)))
+    exhaust = fftconvolve(fire, ir)[:n]
+    # combustion tone that follows the firing frequency (keeps the scream musical)
+    ph = 2 * np.pi * revs * 5
+    tone = sum(np.sin(ph * k + k) / k ** 0.9 for k in range(1, 7))
+    # intake roar + gear whine
+    roar = bp(r.uniform(-1, 1, n), 1800, 7000) * (0.5 + 0.5 * np.sin(ph) ** 2)
+    whine = np.sin(2 * np.pi * np.cumsum(rpm / 60.0 * 7.3) / SR) * 0.06
+    load = np.clip((rpm - 9000) / 10000, 0.3, 1.0)
+    x = exhaust * 2.0 + tone * 0.2 * load + roar * 0.3 + whine
+    x = np.tanh(x * 1.4)
+    for c in cuts:                                      # shift crack / backfire pop
+        i = int((c + 0.012) * SR)
+        pop = hp(r.uniform(-1, 1, int(0.03 * SR)), 900) * np.exp(-tt(0.03) * 120)
+        x[i:i + len(pop)] += pop[: n - i] * 0.8
+    x = hp(lp(x, 11000), 120)
+    # two "microphones": slightly different filtering/timing for width
+    return np.stack([x, np.roll(lp(x, 8500), 25)], axis=1) * 0.6
+
+
+def v10_passby(dur=2.2, rpm_level=17800, speed=0.24):
+    """V10 screaming past: constant high RPM, Doppler pitch drop, volume swell and pan sweep."""
+    long = dur * 1.5
+    base = v10(np.full(int(long * SR), float(rpm_level)) * (1 + 0.01 * np.sin(2 * np.pi * 0.7 * tt(long))), seed=5)
+    t = tt(dur)
+    tc = dur / 2
+    doppler = 1 + speed * np.tanh(-(t - tc) * 3.2)          # higher approaching, lower leaving
+    src = np.cumsum(doppler) / SR * SR                      # read position in samples
+    src = np.clip(src, 0, len(base) - 2)
+    out = np.stack([np.interp(src, np.arange(len(base)), base[:, ch]) for ch in (0, 1)], axis=1)
+    swell = np.exp(-((t - tc) ** 2) / 0.12) * 0.9 + 0.1
+    pan = np.tanh((t - tc) * 3)
+    out *= swell[:, None]
+    out[:, 0] *= np.cos((pan + 1) * np.pi / 4) * 1.41
+    out[:, 1] *= np.sin((pan + 1) * np.pi / 4) * 1.41
+    return lp(out, 9000)
+
+
 # ----------------------------------------------------------------------------- mixing
 def reverb_ir(seconds=2.2, damp=6000):
     t = tt(seconds)
@@ -260,14 +332,22 @@ def race():
     t = Track(140)
     for i in range(5):  # five lights
         t.add(light_tick(1200), i * 1.0, 0.45, "fx", verb=0.08)
-    eng = engine([(0.9, 70, 95), (0.6, 95, 165), (0.22, 165, 125), (0.55, 125, 215), (0.22, 215, 155), (0.5, 155, 270)])
-    t.add(eng * np.linspace(0.25, 1.0, len(eng))[:, None], 0, 0.45, "fx", verb=0.2)
+    # V10 on the grid: blip the throttle under the lights, then launch on "lights out"
+    blips = np.concatenate([np.full(int(0.5 * SR), 9500.0)] + [
+        np.concatenate([np.linspace(9500, 15500, int(0.12 * SR)), np.linspace(15500, 9500, int(0.45 * SR))]) for _ in range(4)])
+    blip = v10(blips, seed=4)
+    t.add(blip * np.linspace(0.5, 1.0, len(blip))[:, None], 0.3, 0.55, "fx", verb=0.15)
     t.add(riser(t.beat * 6), 0, 0.35, "fx", verb=0.3)
     t.add(supersaw([45, 52, 57], t.beat * 6, cutoff=900, env=adsr(t.beat * 6, 1.5, 0.5, 0.9, 0.3)), 0, 0.35, "music", verb=0.4)
     for k in range(8):  # snare build
         t.add(snare(), 4.0 + k * 0.25, 0.15 + 0.06 * k, "drums", verb=0.2)
     drop = 6.0  # lights out
     t.add(impact(), drop, 0.9, "fx", verb=0.8)
+    launch_rpm, launch_cuts = rpm_launch(gears=3)
+    launch = v10(launch_rpm, launch_cuts, seed=6)
+    fade = np.ones(len(launch))
+    fade[-int(0.6 * SR):] = np.linspace(1, 0, int(0.6 * SR))
+    t.add(launch * fade[:, None], drop, 0.5, "fx", verb=0.15)
     lead = [76, 74, 72, 74, 76, 79, 77, 76]
     for bar in range(8):
         b0 = drop + bar * 4
@@ -285,8 +365,8 @@ def race():
         for k in range(4):
             n = lead[(bar * 4 + k) % len(lead)] if k % 2 == 0 else ch[(k // 2) % 3] + 24
             t.add(pluck(n, t.beat * 0.9), b0 + k, 0.32, "music", verb=0.3, delay=0.5)
-        if bar in (1, 5):
-            t.add(passby(1.5, 210 + bar * 8), b0 + 2.4, 0.55, "fx", verb=0.25)
+        if bar in (2, 6):
+            t.add(v10_passby(2.2, 17600 + bar * 100), b0 + 1.8, 0.6, "fx", verb=0.2)
         if bar == 3:
             t.add(riser(t.beat * 4), b0, 0.25, "fx")
         if bar == 4:
@@ -383,8 +463,27 @@ def chill():
     return t
 
 
+def v10_demo(path):
+    """Standalone V10: idle blips, a launch through the gears, then a pass-by."""
+    rpm, cuts = rpm_launch(gears=4)
+    parts = [v10(np.full(int(0.8 * SR), 9000.0), seed=2) * 0.5,
+             v10(rpm, cuts, seed=6), np.zeros((int(0.3 * SR), 2)), v10_passby(2.6) * 1.3]
+    x = np.concatenate(parts)
+    x = np.tanh(x * 1.1) / 1.1
+    x /= np.max(np.abs(x)) + 1e-9
+    wav = path.with_suffix(".wav")
+    with wave.open(str(wav), "w") as w:
+        w.setnchannels(2), w.setsampwidth(2), w.setframerate(SR)
+        w.writeframes((x * 0.89 * 32767).astype(np.int16).tobytes())
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-af", "loudnorm=I=-14:TP=-1.5",
+                    "-c:a", "libmp3lame", "-b:a", "192k", str(path)], check=True)
+    wav.unlink()
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
+    v10_demo(OUT / "v10.mp3")
+    print("wrote", OUT / "v10.mp3")
     for name, fn in (("race", race), ("hype", hype), ("tense", tense), ("epic", epic), ("chill", chill)):
         fn().render(OUT / f"{name}.mp3")
         print("wrote", OUT / f"{name}.mp3")
