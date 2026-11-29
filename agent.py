@@ -352,7 +352,7 @@ def diagnose(cfg):
             r = requests.get(f"{base}/{path}", params={**params, "access_token": token}, timeout=30)
             body = r.text[:400]
         except Exception as e:
-            body = str(e)
+            body = str(e).replace(token, "***") if token else str(e)
             r = None
         ok = "OK  " if r is not None and r.ok else "FAIL"
         print(f"[{ok}] {label}\n       {body}\n")
