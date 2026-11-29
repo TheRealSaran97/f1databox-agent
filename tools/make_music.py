@@ -1,330 +1,385 @@
-"""Composes the original background tracks in audio/ (royalty-free: they're generated here, not sampled).
+"""Composes the original background tracks in audio/ (royalty-free: generated here, nothing sampled).
 
     python tools/make_music.py        # writes audio/race.mp3, hype.mp3, tense.mp3, epic.mp3, chill.mp3
 
-Each track is ~16 s, mixed and normalised for phone speakers. Needs numpy and ffmpeg.
+Modern production: detuned stereo supersaws, sidechain pumping, 808 sub-bass, layered drums,
+trap hi-hat rolls, convolution reverb, ping-pong delay, cinematic impacts and risers.
+Needs numpy, scipy and ffmpeg. Each track is ~16 s, loudness-normalised for phones.
 """
 import subprocess
 import wave
 from pathlib import Path
 
 import numpy as np
+from scipy.signal import butter, fftconvolve, sosfilt
 
 SR = 44100
 OUT = Path(__file__).resolve().parent.parent / "audio"
-rng = np.random.default_rng(7)
+rng = np.random.default_rng(11)
 
 
-def note(n):  # MIDI note -> Hz
+# ----------------------------------------------------------------------------- basics
+def hz(n):
     return 440.0 * 2 ** ((n - 69) / 12)
 
 
-def env(length, a=0.005, d=0.1, s=0.6, r=0.1):
-    n = int(length * SR)
-    t = np.arange(n) / SR
-    e = np.ones(n) * s
+def tt(dur):
+    return np.arange(int(dur * SR)) / SR
+
+
+def lp(x, f, order=2):
+    return sosfilt(butter(order, min(f, SR / 2 - 100), "low", fs=SR, output="sos"), x, axis=0)
+
+
+def hp(x, f, order=2):
+    return sosfilt(butter(order, f, "high", fs=SR, output="sos"), x, axis=0)
+
+
+def bp(x, lo, hi):
+    return sosfilt(butter(2, [lo, min(hi, SR / 2 - 100)], "band", fs=SR, output="sos"), x, axis=0)
+
+
+def adsr(dur, a=0.005, d=0.15, s=0.7, r=0.15):
+    t = tt(dur)
+    e = np.full(len(t), s)
     e[t < a] = t[t < a] / a
     m = (t >= a) & (t < a + d)
     e[m] = 1 - (1 - s) * (t[m] - a) / d
-    rel = t > length - r
-    e[rel] *= np.clip((length - t[rel]) / r, 0, 1)
+    tail = t > dur - r
+    e[tail] *= np.clip((dur - t[tail]) / r, 0, 1)
     return e
 
 
-def lowpass(x, cutoff):
-    a = np.exp(-2 * np.pi * cutoff / SR)
-    try:
-        from scipy.signal import lfilter
-        return lfilter([1 - a], [1, -a], x)
-    except ImportError:
-        pass
-    y = np.empty_like(x)
-    acc = 0.0
-    for i, v in enumerate(x):  # one-pole filter
-        acc = (1 - a) * v + a * acc
-        y[i] = acc
-    return y
+def stereo(x, pan=0.0):
+    l, r = np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)
+    return np.stack([x * l, x * r], axis=1) * 1.41
 
 
-def saw(f, length):
-    t = np.arange(int(length * SR)) / SR
-    return 2 * (t * f - np.floor(0.5 + t * f))
+def saw_osc(f, dur, phase=0.0):
+    p = (tt(dur) * f + phase) % 1.0
+    return 2 * p - 1
 
 
-def square(f, length, duty=0.5):
-    t = np.arange(int(length * SR)) / SR
-    return np.where((t * f) % 1 < duty, 1.0, -1.0)
+# ----------------------------------------------------------------------------- synths
+def supersaw(notes, dur, voices=7, detune=0.18, cutoff=4000, env=None, width=0.9):
+    """Detuned saw stack spread across the stereo field: the modern EDM/cinematic pad and lead."""
+    out = np.zeros((int(dur * SR), 2))
+    for n in notes:
+        for v in range(voices):
+            spread = (v - (voices - 1) / 2) / ((voices - 1) / 2)
+            out += stereo(saw_osc(hz(n + spread * detune), dur, rng.random()), spread * width) / voices
+    out = lp(out / len(notes), cutoff)
+    return out * (env if env is not None else adsr(dur, 0.02, 0.3, 0.8, 0.2))[:, None]
 
 
-def sine(f, length):
-    return np.sin(2 * np.pi * f * np.arange(int(length * SR)) / SR)
+def pluck(n, dur, cutoff=5000):
+    return supersaw([n, n + 12], dur, voices=5, detune=0.12, cutoff=cutoff, env=adsr(dur, 0.002, 0.18, 0.15, 0.1))
 
 
-def kick(length=0.35, punch=1.0):
-    t = np.arange(int(length * SR)) / SR
-    f = 50 + 110 * np.exp(-t * 30)
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    return np.sin(ph) * np.exp(-t * 9) * punch
+def sub808(n, dur, glide_from=None):
+    t = tt(dur)
+    f0 = hz(n)
+    f = np.full(len(t), f0) if glide_from is None else f0 + (hz(glide_from) - f0) * np.exp(-t * 18)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR)
+    x = np.tanh(x * 2.2) * adsr(dur, 0.003, 0.4, 0.75, 0.15)  # saturation adds harmonics phones can play
+    return stereo(x)
 
 
-def snare(length=0.22):
-    t = np.arange(int(length * SR)) / SR
-    noise = rng.uniform(-1, 1, len(t))
-    return (0.7 * noise * np.exp(-t * 22) + 0.4 * np.sin(2 * np.pi * 190 * t) * np.exp(-t * 30))
+def keys(notes, dur):
+    """Soft electric piano (2-op FM) with tremolo."""
+    t = tt(dur)
+    x = sum(np.sin(2 * np.pi * hz(n) * t + 1.3 * np.exp(-t * 3) * np.sin(2 * np.pi * hz(n) * 2 * t)) for n in notes)
+    x = x / len(notes) * adsr(dur, 0.005, 1.0, 0.35, 0.6) * (1 + 0.12 * np.sin(2 * np.pi * 4.5 * t))
+    return stereo(x, -0.2) * 0.6 + stereo(x, 0.2) * 0.6
 
 
-def hat(length=0.05, open_=False):
-    t = np.arange(int((0.25 if open_ else length) * SR)) / SR
-    n = rng.uniform(-1, 1, len(t))
-    n = n - lowpass(n, 6000)  # crude high-pass
-    return n * np.exp(-t * (12 if open_ else 70))
+# ----------------------------------------------------------------------------- drums
+def kick(punch=1.0, dur=0.45):
+    t = tt(dur)
+    f = 45 + 140 * np.exp(-t * 35)
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 7)
+    click = hp(rng.uniform(-1, 1, len(t)), 2500) * np.exp(-t * 250) * 0.6
+    return stereo(np.tanh((body + click) * 1.8 * punch))
 
 
-def tom(f=110, length=0.6):
-    t = np.arange(int(length * SR)) / SR
-    return np.sin(2 * np.pi * (f + 40 * np.exp(-t * 12)) * t) * np.exp(-t * 6)
+def snare(dur=0.35):
+    t = tt(dur)
+    noise = bp(rng.uniform(-1, 1, len(t)), 1500, 9000) * np.exp(-t * 16)
+    body = np.sin(2 * np.pi * (180 + 60 * np.exp(-t * 40)) * t) * np.exp(-t * 25)
+    clapn = hp(rng.uniform(-1, 1, len(t)), 1000)
+    ce = sum(np.exp(-np.clip(t - o, 0, None) * 60) * (t >= o) for o in (0, 0.009, 0.019, 0.03))
+    x = noise * 0.7 + body * 0.6 + clapn * ce * 0.5
+    return np.stack([x, np.roll(x, 40)], axis=1)
 
 
-def clap(length=0.25):
-    t = np.arange(int(length * SR)) / SR
-    n = rng.uniform(-1, 1, len(t))
-    n = n - lowpass(n, 900)
-    e = np.zeros_like(t)
-    for k, off in enumerate((0.0, 0.011, 0.022, 0.034)):  # a few hands, slightly apart
-        m = t >= off
-        e[m] += np.exp(-(t[m] - off) * (55 if k < 3 else 16))
-    return lowpass(n * e, 7000)
+def hat(open_=False, pan=0.25):
+    dur = 0.3 if open_ else 0.06
+    t = tt(dur)
+    x = hp(rng.uniform(-1, 1, len(t)), 7000, 4) * np.exp(-t * (14 if open_ else 90))
+    return stereo(x, pan)
 
 
-def crash(length=1.8):
-    t = np.arange(int(length * SR)) / SR
-    n = rng.uniform(-1, 1, len(t))
-    n = n - lowpass(n, 3500)
-    metal = sum(np.sin(2 * np.pi * f * t) for f in (3200, 4870, 6110, 7330)) * 0.15
-    return (n + metal) * np.exp(-t * 2.2)
+def tom(n=45, dur=0.5):
+    t = tt(dur)
+    f = hz(n) * (1 + 0.6 * np.exp(-t * 20))
+    x = np.tanh(np.sin(2 * np.pi * np.cumsum(f) / SR) * 1.5) * np.exp(-t * 6)
+    return stereo(x)
 
 
-def big_snare():
-    a, b = snare(0.25), clap(0.25)
-    n = min(len(a), len(b))
-    return a[:n] * 0.8 + b[:n] * 0.7
+def impact(dur=2.5):
+    """Cinematic boom: sub drop + noise burst (reverb added on the send)."""
+    t = tt(dur)
+    boom = np.sin(2 * np.pi * np.cumsum(60 * np.exp(-t * 2) + 28) / SR) * np.exp(-t * 2.2)
+    burst = lp(rng.uniform(-1, 1, len(t)), 3000) * np.exp(-t * 9)
+    return stereo(np.tanh((boom * 1.5 + burst * 0.5) * 1.5))
 
 
-def fill(t, at_beat, beats=1.0, gain=0.6, start_f=180):
-    """Tom fill: 16ths falling in pitch, ending in a crash on the next downbeat."""
-    steps = int(beats * 4)
-    for k in range(steps):
-        t.add(tom(start_f - k * (start_f * 0.5 / steps), 0.25), at_beat + k / 4, gain * (0.7 + 0.3 * k / steps))
-
-
-def riser(length):
-    t = np.arange(int(length * SR)) / SR
-    n = rng.uniform(-1, 1, len(t))
+def riser(dur, top=9000):
+    t = tt(dur)
+    n = rng.uniform(-1, 1, (len(t), 2))
     out = np.zeros_like(n)
-    chunk = SR // 20
-    for i in range(0, len(n), chunk):  # sweep the cutoff upward
-        out[i:i + chunk] = lowpass(n[i:i + chunk], 300 + 9000 * (i / len(n)) ** 2)
-    return out * (t / length) ** 2
+    seg = SR // 25
+    for i in range(0, len(t), seg):
+        out[i:i + seg] = bp(n[i:i + seg], 200, 400 + top * (i / len(t)) ** 2)
+    return out * (t / dur)[:, None] ** 2
+
+
+def engine(segments):
+    """Racing engine climbing through the gears; panned across the stereo field."""
+    freqs = np.concatenate([np.linspace(f0, f1, int(d * SR)) for d, f0, f1 in segments])
+    ph = 2 * np.pi * np.cumsum(freqs) / SR
+    x = sum(np.sin(ph * k + 0.4 * k) / k ** 0.7 for k in range(1, 10)) + 0.4 * np.sin(ph * 0.5)
+    x = lp(np.tanh(x * 2.2), 5000) * 0.5
+    pan = np.linspace(-0.7, 0.7, len(x))
+    return np.stack([x * np.cos((pan + 1) * np.pi / 4), x * np.sin((pan + 1) * np.pi / 4)], axis=1) * 1.41
+
+
+def passby(dur=1.5, fc=230):
+    t = tt(dur)
+    f = fc * (1.3 - 0.55 / (1 + np.exp(-(t - dur / 2) * 9)))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = lp(np.tanh(sum(np.sin(ph * k) / k for k in range(1, 8)) * 2) + 0.4 * lp(rng.uniform(-1, 1, len(t)), 3000), 5000)
+    x *= np.exp(-((t - dur / 2) ** 2) / 0.07)
+    pan = np.tanh((t - dur / 2) * 4)
+    return np.stack([x * np.cos((pan + 1) * np.pi / 4), x * np.sin((pan + 1) * np.pi / 4)], axis=1) * 1.2
+
+
+def light_tick(f=1200):
+    t = tt(0.25)
+    x = (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2.01 * t)) * np.exp(-t * 18)
+    return stereo(x)
+
+
+# ----------------------------------------------------------------------------- mixing
+def reverb_ir(seconds=2.2, damp=6000):
+    t = tt(seconds)
+    ir = rng.uniform(-1, 1, (len(t), 2)) * np.exp(-t * 6.9 / seconds)[:, None]
+    return lp(ir, damp) * 0.12
 
 
 class Track:
-    def __init__(self, bpm, bars):
-        self.beat = 60 / bpm
-        self.buf = np.zeros(int(self.beat * 4 * bars * SR) + SR)
+    """Separate buses: drums, music (sidechained to the kick), fx; plus reverb and delay sends."""
 
-    def add(self, sig, at_beat, gain=1.0):
-        i = int(at_beat * self.beat * SR)
-        j = min(len(self.buf), i + len(sig))
-        self.buf[i:j] += sig[: j - i] * gain
+    def __init__(self, bpm, seconds=16.5):
+        self.beat = 60 / bpm
+        n = int(seconds * SR)
+        self.bus = {k: np.zeros((n, 2)) for k in ("drums", "music", "fx", "verb", "delay")}
+        self.kicks = []
+
+    def add(self, sig, beat, gain=1.0, bus="music", verb=0.0, delay=0.0):
+        i = int(beat * self.beat * SR)
+        if i >= len(self.bus[bus]):
+            return
+        j = min(len(self.bus[bus]), i + len(sig))
+        self.bus[bus][i:j] += sig[: j - i] * gain
+        if verb:
+            self.bus["verb"][i:j] += sig[: j - i] * gain * verb
+        if delay:
+            self.bus["delay"][i:j] += sig[: j - i] * gain * delay
+
+    def kick(self, beat, gain=1.0, punch=1.0):
+        self.add(kick(punch), beat, gain, "drums")
+        self.kicks.append(beat * self.beat)
 
     def render(self, path, seconds=16):
-        x = self.buf[: int(seconds * SR)]
-        x = np.tanh(x * 1.2)  # gentle saturation / glue
-        fade = int(1.5 * SR)
-        x[-fade:] *= np.linspace(1, 0, fade)
-        x[: int(0.02 * SR)] *= np.linspace(0, 1, int(0.02 * SR))
-        x = x / (np.max(np.abs(x)) + 1e-9) * 0.89
-        stereo = np.stack([x, np.roll(x, 90)], axis=1)  # tiny width
+        n = len(self.bus["music"])
+        t = np.arange(n) / SR
+        duck = np.ones(n)
+        for k in self.kicks:  # sidechain pump
+            m = t >= k
+            duck[m] = np.minimum(duck[m], 1 - 0.75 * np.exp(-(t[m] - k) / 0.11))
+        music = self.bus["music"] * duck[:, None]
+        verb = fftconvolve(self.bus["verb"], reverb_ir(), axes=0)[:n]
+        dl = self.bus["delay"]
+        d = int(self.beat * 0.75 * SR)
+        echo = np.zeros_like(dl)
+        for k in range(1, 5):  # dotted-8th ping-pong
+            if d * k < n:
+                echo[d * k:, 0 if k % 2 else 1] += dl[: n - d * k].sum(axis=1) * (0.45 ** k)
+        mix = self.bus["drums"] + music + self.bus["fx"] + verb * duck[:, None] + lp(echo, 6000) * 0.5
+        mix = hp(mix, 30)
+        x = np.tanh(mix[: int(seconds * SR)] * 0.9)  # bus glue / soft clip
+        fade = int(1.2 * SR)
+        x[-fade:] *= np.linspace(1, 0, fade)[:, None]
+        x /= np.max(np.abs(x)) + 1e-9
+        x *= 0.89
         wav = path.with_suffix(".wav")
         with wave.open(str(wav), "w") as w:
             w.setnchannels(2)
             w.setsampwidth(2)
             w.setframerate(SR)
-            w.writeframes((stereo * 32767).astype(np.int16).tobytes())
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-af", "loudnorm=I=-14:TP=-1.5",
+            w.writeframes((x * 32767).astype(np.int16).tobytes())
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-af", "loudnorm=I=-13:TP=-1.2:LRA=9",
                         "-c:a", "libmp3lame", "-b:a", "192k", str(path)], check=True)
         wav.unlink()
 
 
-def chord(notes, length, kind="saw", cutoff=1800, gain=0.25):
-    s = sum((saw if kind == "saw" else sine)(note(n), length) for n in notes) / len(notes)
-    return lowpass(s, cutoff) * env(length, a=0.02, d=0.3, s=0.7, r=0.25) * gain
+def trap_hats(t, start, bars, density=1.0):
+    """16th hats with modern 32nd and triplet rolls."""
+    for bar in range(bars):
+        b0 = start + bar * 4
+        for s in range(16):
+            beat = b0 + s / 4
+            if bar % 2 == 1 and s in (12, 13):  # 32nd roll
+                for k in range(4):
+                    t.add(hat(pan=0.3), beat + k / 8, 0.12 + 0.04 * k, "drums")
+                continue
+            if bar % 4 == 3 and s >= 14:  # triplet roll into the next phrase
+                for k in range(3):
+                    t.add(hat(pan=-0.3), beat + k / 6, 0.15, "drums")
+                continue
+            t.add(hat(pan=0.25 if s % 2 else -0.15), beat, (0.22 if s % 4 == 2 else 0.1) * density, "drums")
 
 
-def hype():  # 128 BPM, driving four-on-the-floor, minor arpeggio: results & stat reveals
-    t = Track(128, 9)
-    prog = [57, 53, 60, 55]  # A F C G
-    for bar in range(9):
-        root = prog[bar % 4]
-        for b in range(4):
-            t.add(kick(), bar * 4 + b, 1.0)
-            t.add(hat(), bar * 4 + b + 0.5, 0.35)
-            t.add(hat(), bar * 4 + b + 0.75, 0.15)
-            if b in (1, 3):
-                t.add(big_snare(), bar * 4 + b, 0.5)
-            bass = lowpass(saw(note(root - 24), t.beat * 0.45), 500) * env(t.beat * 0.45, d=0.1, s=0.5, r=0.05)
-            t.add(bass, bar * 4 + b + 0.5, 0.55)
-        for step in range(16):  # 16th-note arpeggio
-            n = [root, root + 3 if root in (57,) else root + 4, root + 7, root + 12][step % 4]
-            tone = lowpass(square(note(n + 12), t.beat / 4 * 0.9, 0.3), 2500) * env(t.beat / 4 * 0.9, d=0.05, s=0.4, r=0.03)
-            t.add(tone, bar * 4 + step / 4, 0.16)
-        t.add(chord([root, root + 4, root + 7], t.beat * 4, cutoff=1200), bar * 4, 0.5)
-        if bar % 4 == 0:
-            t.add(crash(), bar * 4, 0.35)
-        if bar % 4 == 3:
-            fill(t, bar * 4 + 3, 1.0, 0.5, 170)
-    t.add(riser(t.beat * 4), 28, 0.25)
-    return t
+# ----------------------------------------------------------------------------- tracks
+AM = [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]]  # Am F C G
 
 
-def tense():  # 100 BPM, ticking clock + pulsing low bass: qualifying, title fights
-    t = Track(100, 7)
-    for bar in range(7):
-        for step in range(8):
-            t.add(hat(), bar * 4 + step / 2, 0.3 if step % 2 == 0 else 0.15)
-            pulse = lowpass(saw(note(33), t.beat / 2 * 0.8), 260 + bar * 60) * env(t.beat / 2 * 0.8, d=0.08, s=0.6, r=0.04)
-            t.add(pulse, bar * 4 + step / 2, 0.7)
-        t.add(kick(0.4, 0.9), bar * 4, 1.0)
-        t.add(clap(), bar * 4 + 3, 0.35)
-        if bar % 4 == 0:
-            t.add(crash(2.4), bar * 4, 0.25)
-        if bar % 4 == 3:
-            fill(t, bar * 4 + 3.5, 0.5, 0.45, 150)
-        t.add(kick(0.4, 0.7), bar * 4 + 2.5, 0.8)
-        stab = [57, 60, 64] if bar % 2 == 0 else [56, 60, 63]
-        t.add(chord(stab, t.beat * 0.5, cutoff=1500, gain=0.35), bar * 4 + 3, 1.0)
-        t.add(sine(note(81 + (bar % 2)), t.beat * 2) * env(t.beat * 2, a=0.3, d=0.5, s=0.4, r=0.6) * 0.08, bar * 4, 1.0)
-    t.add(riser(t.beat * 8), 16, 0.3)
-    return t
-
-
-def epic():  # 90 BPM, big toms and wide pads: previews, history, on-this-day
-    t = Track(90, 6)
-    prog = [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]]
-    for bar in range(6):
-        ch = prog[bar % 4]
-        pad = chord(ch + [ch[0] + 12], t.beat * 4, cutoff=1400, gain=0.45)
-        t.add(pad, bar * 4, 1.0)
-        t.add(lowpass(saw(note(ch[0] - 24), t.beat * 4), 300) * env(t.beat * 4, a=0.05, d=0.5, s=0.7, r=0.4), bar * 4, 0.6)
-        t.add(kick(0.5, 1.0), bar * 4, 1.0)
-        t.add(kick(0.5, 0.8), bar * 4 + 2, 0.9)
-        for k, f in enumerate((140, 120, 100)):
-            t.add(tom(f), bar * 4 + 3 + k / 3, 0.5)
-        t.add(big_snare(), bar * 4 + 1, 0.35)
-        t.add(big_snare(), bar * 4 + 3, 0.35)
-        if bar % 2 == 0:
-            t.add(crash(2.5), bar * 4, 0.3)
-    return t
-
-
-def chill():  # 85 BPM, soft lo-fi groove with electric-piano chords: standings & everyday stats
-    t = Track(85, 6)
-    prog = [[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71], [57, 60, 64, 67]]
-    for bar in range(6):
-        ch = prog[bar % 4]
-        keys = sum(sine(note(n), t.beat * 3.5) + 0.3 * sine(note(n) * 2, t.beat * 3.5) for n in ch) / len(ch)
-        keys *= env(t.beat * 3.5, a=0.01, d=1.2, s=0.3, r=0.8) * (1 + 0.15 * sine(5, t.beat * 3.5))
-        t.add(keys, bar * 4, 0.45)
-        t.add(lowpass(sine(note(ch[0] - 24), t.beat * 1.8), 400) * env(t.beat * 1.8, d=0.3, s=0.5, r=0.2), bar * 4, 0.6)
-        t.add(lowpass(sine(note(ch[0] - 24 + 7), t.beat * 1.8), 400) * env(t.beat * 1.8, d=0.3, s=0.5, r=0.2), bar * 4 + 2, 0.5)
-        for b in range(4):
-            t.add(lowpass(kick(0.3, 0.8), 2000), bar * 4 + b * 1 if b in (0, 2) else bar * 4 + 2.5, 0.7 if b in (0, 2) else 0)
-            if b in (1, 3):
-                t.add(lowpass(snare(), 3500), bar * 4 + b, 0.35)
-            t.add(lowpass(hat(), 7000), bar * 4 + b + 0.5, 0.2)
-    vinyl = lowpass(rng.uniform(-1, 1, len(t.buf)), 3000) * 0.012
-    t.buf += vinyl
-    return t
-
-
-def engine(segments):
-    """F1-style engine: a buzzy multi-harmonic tone whose pitch climbs through the gears.
-    segments: list of (seconds, start_hz, end_hz)."""
-    freqs = np.concatenate([np.linspace(f0, f1, int(d * SR)) for d, f0, f1 in segments])
-    ph = 2 * np.pi * np.cumsum(freqs) / SR
-    x = sum(np.sin(ph * k + 0.3 * k) / k ** 0.8 for k in range(1, 9))
-    x += 0.4 * np.sin(ph * 0.5)
-    x = np.tanh(x * 2.5) * 0.5                      # gritty
-    x = lowpass(x, 3800)
-    x *= 1 + 0.25 * np.sin(2 * np.pi * 37 * np.arange(len(x)) / SR)  # cylinder flutter
-    return x
-
-
-def passby(length=1.4, f_center=220):
-    """A car flying past: Doppler pitch drop with a volume swell."""
-    n = int(length * SR)
-    t = np.arange(n) / SR
-    f = f_center * (1.35 - 0.6 / (1 + np.exp(-(t - length / 2) * 9)))
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    x = np.tanh(sum(np.sin(ph * k) / k for k in range(1, 7)) * 2) * 0.6
-    noise = lowpass(rng.uniform(-1, 1, n), 2500) * 0.5
-    swell = np.exp(-((t - length / 2) ** 2) / 0.06)
-    return lowpass(x + noise, 4000) * swell
-
-
-def beep(f, length):
-    return sine(f, length) * env(length, a=0.003, d=0.05, s=0.8, r=0.03)
-
-
-def race():  # 140 BPM: start lights -> engine rev -> lights out -> full-throttle drive. Made for F1.
-    t = Track(140, 11)
-    # 0-2.6 s: five start-light beeps, one per beat, engine idling and revving underneath
-    for i in range(5):
-        t.add(beep(880, 0.16), i * 1.0, 0.45)
-    for k in range(8):  # tom roll building under the last start lights
-        t.add(tom(95 + k * 9, 0.3), 2.0 + k * 0.25, 0.25 + 0.05 * k)
-    for k in range(8):  # snare roll into lights out
-        t.add(snare(0.12), 4.0 + k * 0.25, 0.12 + 0.05 * k)
-    eng = engine([(0.9, 70, 95), (0.6, 95, 160), (0.25, 160, 120), (0.55, 120, 210), (0.25, 210, 150), (0.4, 150, 260)])
-    t.add(eng * np.linspace(0.3, 1.0, len(eng)), 0, 0.55)
-    t.add(riser(1.0 * t.beat * 5), 0, 0.15)
-    drop = 6.0  # "lights out and away we go"
-    t.add(beep(1320, 0.5), 5.0, 0.35)
-    lead = [69, 72, 76, 74, 72, 76, 79, 77,  76, 74, 72, 74, 76, 72, 69, 69]   # original heroic motif (A minor)
-    prog = [57, 53, 60, 55]  # Am F C G
+def race():
+    """F1: start lights + engine rev through the gears -> impact -> hybrid trap/EDM drop."""
+    t = Track(140)
+    for i in range(5):  # five lights
+        t.add(light_tick(1200), i * 1.0, 0.45, "fx", verb=0.08)
+    eng = engine([(0.9, 70, 95), (0.6, 95, 165), (0.22, 165, 125), (0.55, 125, 215), (0.22, 215, 155), (0.5, 155, 270)])
+    t.add(eng * np.linspace(0.25, 1.0, len(eng))[:, None], 0, 0.45, "fx", verb=0.2)
+    t.add(riser(t.beat * 6), 0, 0.35, "fx", verb=0.3)
+    t.add(supersaw([45, 52, 57], t.beat * 6, cutoff=900, env=adsr(t.beat * 6, 1.5, 0.5, 0.9, 0.3)), 0, 0.35, "music", verb=0.4)
+    for k in range(8):  # snare build
+        t.add(snare(), 4.0 + k * 0.25, 0.15 + 0.06 * k, "drums", verb=0.2)
+    drop = 6.0  # lights out
+    t.add(impact(), drop, 0.9, "fx", verb=0.8)
+    lead = [76, 74, 72, 74, 76, 79, 77, 76]
     for bar in range(8):
         b0 = drop + bar * 4
-        root = prog[bar % 4]
-        if bar % 4 == 0:
-            t.add(crash(), b0, 0.45)
-            t.add(kick(0.4, 1.3), b0, 0.6)  # extra weight on the drop
-        last_bar_of_phrase = bar % 4 == 3
-        for b in range(4):
-            t.add(kick(0.3, 1.2), b0 + b, 1.0)
-            if bar % 2 == 1 and b == 3:
-                t.add(kick(0.25, 1.0), b0 + b + 0.5, 0.7)  # syncopated push
-            if last_bar_of_phrase and b == 3:
-                fill(t, b0 + 3, 1.0, 0.65, 190)
-                continue
-            for q in (0.0, 0.25, 0.5, 0.75):  # 16th hats, accented on the offbeat
-                t.add(hat(), b0 + b + q, 0.38 if q == 0.5 else 0.14)
-            if b in (1, 3):
-                t.add(big_snare(), b0 + b, 0.6)
-            if b == 3 and bar % 2 == 0:
-                t.add(hat(open_=True), b0 + b + 0.5, 0.2)
-        for b in range(4):
-            for e in (0.5, 0.75):  # galloping bass
-                bl = t.beat * 0.22
-                t.add(lowpass(saw(note(root - 24), bl), 700) * env(bl, d=0.05, s=0.6, r=0.03), b0 + b + e, 0.6)
-        t.add(chord([root, root + 7, root + 12], t.beat * 4, cutoff=1600, gain=0.35), b0, 1.0)
-        for k in range(2):  # lead: two notes per beat-pair
-            n = lead[(bar * 2 + k) % len(lead)]
-            ln = t.beat * 1.9
-            tone = lowpass(saw(note(n), ln) + 0.5 * square(note(n + 12), ln, 0.25), 3200) * env(ln, a=0.01, d=0.3, s=0.6, r=0.2)
-            vib = 1 + 0.02 * sine(6, ln)
-            t.add(tone * vib, b0 + k * 2, 0.22)
+        ch = AM[bar % 4]
+        for kb in (0, 1.5, 2.75 if bar % 2 else 3.5):  # half-time trap groove
+            t.kick(b0 + kb, 1.0, 1.15)
+        t.add(snare(), b0 + 2, 0.75, "drums", verb=0.25)
+        if bar % 4 == 3:
+            for k in range(4):
+                t.add(snare(), b0 + 3 + k / 4, 0.2 + 0.1 * k, "drums", verb=0.2)
+        prev = AM[(bar - 1) % 4][0] - 24 if bar else None
+        t.add(sub808(ch[0] - 24, t.beat * 1.4, glide_from=prev), b0, 0.75, "music")
+        t.add(sub808(ch[0] - 24, t.beat * 1.0), b0 + 1.5, 0.6, "music")
+        t.add(supersaw([c + 12 for c in ch] + [ch[0]], t.beat * 4, cutoff=5200), b0, 0.42, "music", verb=0.35)
+        for k in range(4):
+            n = lead[(bar * 4 + k) % len(lead)] if k % 2 == 0 else ch[(k // 2) % 3] + 24
+            t.add(pluck(n, t.beat * 0.9), b0 + k, 0.32, "music", verb=0.3, delay=0.5)
         if bar in (1, 5):
-            t.add(passby(1.4, 200 + bar * 10), b0 + 2, 0.5)
+            t.add(passby(1.5, 210 + bar * 8), b0 + 2.4, 0.55, "fx", verb=0.25)
+        if bar == 3:
+            t.add(riser(t.beat * 4), b0, 0.25, "fx")
+        if bar == 4:
+            t.add(impact(1.6), b0, 0.5, "fx", verb=0.6)
+    trap_hats(t, drop, 8)
+    return t
+
+
+def hype():
+    """Modern festival EDM: 128 BPM four-on-the-floor, sidechained supersaw stabs, delayed plucks."""
+    t = Track(128)
+    t.add(riser(t.beat * 4), 0, 0.35, "fx", verb=0.3)
+    t.add(impact(), 4, 0.7, "fx", verb=0.7)
+    for bar in range(8):
+        b0 = 4 + bar * 4
+        ch = AM[bar % 4]
+        for b in range(4):
+            t.kick(b0 + b, 1.0)
+            t.add(hat(open_=True, pan=0.2), b0 + b + 0.5, 0.22, "drums")
+            t.add(hat(pan=-0.3), b0 + b + 0.25, 0.08, "drums")
+            t.add(hat(pan=0.3), b0 + b + 0.75, 0.08, "drums")
+        t.add(snare(), b0 + 1, 0.55, "drums", verb=0.25)
+        t.add(snare(), b0 + 3, 0.55, "drums", verb=0.25)
+        for s in (0, 0.75, 1.5, 2.5, 3.25):  # off-grid stab rhythm
+            t.add(supersaw([c + 12 for c in ch], t.beat * 0.45, cutoff=6000,
+                           env=adsr(t.beat * 0.45, 0.003, 0.15, 0.4, 0.08)), b0 + s, 0.45, "music", verb=0.3)
+        t.add(sub808(ch[0] - 24, t.beat * 4), b0, 0.55, "music")
+        for k in range(8):
+            t.add(pluck([ch[0], ch[1], ch[2], ch[1]][k % 4] + 24, t.beat * 0.4), b0 + k / 2, 0.2, "music", delay=0.5, verb=0.2)
+        if bar % 4 == 3:
+            t.add(riser(t.beat * 4, 7000), b0, 0.25, "fx")
+    return t
+
+
+def tense():
+    """Cinematic tension: ticking clock, low braams, pulsing 808, string-like pad. Title fights, quali."""
+    t = Track(100)
+    for bar in range(7):
+        b0 = bar * 4
+        ch = [[45, 52, 57], [44, 51, 56]][bar % 2]
+        t.add(supersaw(ch, t.beat * 4, voices=9, detune=0.1, cutoff=700 + bar * 250,
+                       env=adsr(t.beat * 4, 0.6, 0.5, 0.9, 0.4)), b0, 0.45, "music", verb=0.5)
+        for s in range(8):  # clock
+            t.add(tom(96 if s % 2 == 0 else 91, 0.06), b0 + s / 2, 0.22, "drums", verb=0.2)
+            t.add(sub808(ch[0] - 12, t.beat * 0.4), b0 + s / 2, 0.35, "music")
+        t.kick(b0, 0.9)
+        t.kick(b0 + 2.5, 0.7)
+        t.add(snare(), b0 + 3, 0.35, "drums", verb=0.5)
+        if bar % 2 == 0:
+            t.add(impact(1.8), b0, 0.45, "fx", verb=0.6)
+    t.add(riser(t.beat * 8), 16, 0.35, "fx", verb=0.3)
+    return t
+
+
+def epic():
+    """Trailer-style: taiko-like toms, huge pads, impacts. Previews and history."""
+    t = Track(90)
+    for bar in range(6):
+        b0 = bar * 4
+        ch = AM[bar % 4]
+        t.add(supersaw(ch + [ch[0] + 12, ch[0] - 12], t.beat * 4, voices=9, cutoff=3200,
+                       env=adsr(t.beat * 4, 0.3, 0.5, 0.85, 0.3)), b0, 0.5, "music", verb=0.6)
+        t.add(sub808(ch[0] - 24, t.beat * 4), b0, 0.55, "music")
+        t.kick(b0, 1.0, 1.2)
+        t.kick(b0 + 2, 0.8)
+        for k, n in enumerate((43, 40, 38, 36, 43, 40)):
+            t.add(tom(n, 0.7), b0 + 2.5 + k * 0.25, 0.45, "drums", verb=0.5)
+        t.add(snare(), b0 + 1, 0.4, "drums", verb=0.6)
+        t.add(snare(), b0 + 3, 0.4, "drums", verb=0.6)
+        if bar % 2 == 0:
+            t.add(impact(), b0, 0.6, "fx", verb=0.8)
+    return t
+
+
+def chill():
+    """Modern lo-fi / future-bass: soft FM keys, gentle 808, swung hats, sidechained pad."""
+    t = Track(85)
+    prog = [[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71], [57, 60, 64, 67]]
+    for bar in range(6):
+        b0 = bar * 4
+        ch = prog[bar % 4]
+        t.add(keys(ch, t.beat * 3.8), b0, 0.6, "music", verb=0.4)
+        t.add(supersaw(ch, t.beat * 4, voices=5, detune=0.08, cutoff=1500,
+                       env=adsr(t.beat * 4, 0.4, 0.5, 0.7, 0.4)), b0, 0.18, "music", verb=0.5)
+        t.add(sub808(ch[0] - 24, t.beat * 2.5), b0, 0.5, "music")
+        t.kick(b0, 0.7, 0.8)
+        t.kick(b0 + 2.5, 0.55, 0.8)
+        t.add(lp(snare(), 5000), b0 + 1, 0.4, "drums", verb=0.3)
+        t.add(lp(snare(), 5000), b0 + 3, 0.4, "drums", verb=0.3)
+        for s in range(8):
+            swing = 0.08 if s % 2 else 0
+            t.add(lp(hat(pan=0.2), 9000), b0 + s / 2 + swing, 0.12 if s % 2 else 0.07, "drums")
+    t.bus["fx"] += lp(rng.uniform(-1, 1, t.bus["fx"].shape), 2500) * 0.01  # vinyl air
     return t
 
 
