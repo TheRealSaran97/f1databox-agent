@@ -30,22 +30,25 @@ formats:
 music:
   enabled: true
   tracks:
-    race:  audio/race.mp3    # F1: start lights + V10 throttle blips -> lights out, V10 launch, trap/EDM drop
-    hype:  audio/hype.mp3    # fast four-on-the-floor, arpeggios
-    tense: audio/tense.mp3   # ticking clock, pulsing bass
-    epic:  audio/epic.mp3    # big toms, wide pads
-    chill: audio/chill.mp3   # soft lo-fi groove
-  by_post_type:              # track name, or "random"
-    race_result: race
-    qualifying_result: race
-    sprint_result: hype
-    race_preview: epic
-    driver_standings: tense
-    constructor_standings: hype
-    head_to_head: tense
-    stat_spotlight: hype
-    on_this_day: epic
-  default: race              # for anything not listed above
+    race:  audio/race.mp3    # F1: start lights + V10 blips -> lights out, V10 launch, trap/EDM drop
+    v10:   audio/v10.mp3     # pure V10 engine: idle, launch through the gears, two pass-bys
+    hype:  audio/hype.mp3    # modern festival EDM, four-on-the-floor
+    tense: audio/tense.mp3   # cinematic tension, ticking clock, 808 pulses
+    epic:  audio/epic.mp3    # trailer-style toms, huge pads, impacts
+    chill: audio/chill.mp3   # modern lo-fi groove
+  # For each post type the agent picks from this shortlist, avoiding the track it used last.
+  # Put a single name to always use one track, or "random" to pick from all tracks.
+  by_post_type:
+    race_result:           [race, v10, hype]
+    qualifying_result:     [race, v10, tense]
+    sprint_result:         [hype, race, v10]
+    race_preview:          [epic, race, tense]
+    driver_standings:      [tense, epic, hype]
+    constructor_standings: [hype, tense, epic]
+    head_to_head:          [tense, hype, v10]
+    stat_spotlight:        [hype, race, chill]
+    on_this_day:           [epic, chill]
+  default: random            # for anything not listed above
 
 # ---- YouTube Shorts (semi-automatic) ----
 # For each post, the agent makes a 9:16 Short and opens a GitHub issue with a download link,

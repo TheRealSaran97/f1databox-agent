@@ -281,17 +281,21 @@ class Instagram:
         return self.publish(container)
 
 
-def pick_music(cfg, post_type, seed=""):
-    """Choose the background track for a Reel/Short from config.yaml (music section)."""
+def pick_music(cfg, post_type, seed="", history=()):
+    """Choose the soundtrack for a Reel/Short: from the post type's shortlist in config.yaml,
+    skipping the tracks used in the last two posts when there's an alternative."""
     import random
     m = cfg.get("music") or {}
     tracks = {k: ROOT / v for k, v in (m.get("tracks") or {}).items() if (ROOT / v).exists()}
     if not m.get("enabled") or not tracks:
         return None, None
     choice = (m.get("by_post_type") or {}).get(post_type) or m.get("default") or "random"
-    if choice == "random" or choice not in tracks:
-        choice = random.Random(seed).choice(sorted(tracks))
-    return choice, tracks[choice]
+    options = sorted(tracks) if choice == "random" else ([choice] if isinstance(choice, str) else list(choice))
+    options = [o for o in options if o in tracks] or sorted(tracks)
+    recent = [h.get("music") for h in list(history)[-2:]]
+    fresh = [o for o in options if o not in recent] or options
+    name = random.Random(seed).choice(fresh)
+    return name, tracks[name]
 
 
 # --------------------------------------------------------------------------- 5. YOUTUBE SHORTS (semi-automatic)
@@ -300,7 +304,8 @@ def youtube_short(cfg, snap, post, fmt, stem, caption_body, tags):
     yt = cfg.get("youtube_shorts") or {}
     video = POSTS / f"{stem}.mp4"
     if not video.exists():
-        design.reel(cfg, snap, post, video, audio=pick_music(cfg, post["post_type"], stem)[1])
+        track = post.get("_music_path") or pick_music(cfg, post["post_type"], stem)[1]
+        design.reel(cfg, snap, post, video, audio=track)
     url = host_files(cfg, [video])[0]
     title = f"{post['headline']} | F1 stats #Shorts"[:100]
     yt_tags = ", ".join(t for t in post["hashtags"][:12])
@@ -439,7 +444,8 @@ def main():
         try:
             if f == "reel":
                 video = POSTS / f"{stem}.mp4"
-                track_name, track = pick_music(cfg, post["post_type"], stem)
+                track_name, track = pick_music(cfg, post["post_type"], stem, history)
+                post["_music"], post["_music_path"] = track_name, track
                 design.reel(cfg, snap, post, video, audio=track)
                 log(f"Reel rendered: {video} (music: {track_name or 'none'})")
                 if args.dry_run:
@@ -486,7 +492,8 @@ def main():
     history.append({"date": now.date().isoformat(), "time": f"{now:%H:%M}", "kind": kind,
                     "post_type": post["post_type"], "format": fmt, "metric": post.get("metric"),
                     "season": season_for, "round": round_for.get(post["post_type"], snap["round"]),
-                    "headline": post["headline"], "media_id": media_id, "permalink": link})
+                    "headline": post["headline"], "music": post.get("_music"),
+                    "media_id": media_id, "permalink": link})
     HISTORY.write_text(json.dumps(history, indent=2, ensure_ascii=False))
     if state_file.exists():
         state_file.unlink()

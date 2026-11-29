@@ -483,7 +483,8 @@ def v10_demo(path):
     """Standalone V10: idle blips, a launch through the gears, then a pass-by."""
     rpm, cuts = rpm_launch(gears=4)
     parts = [v10(np.full(int(0.8 * SR), 9000.0), seed=2) * 0.5,
-             v10(rpm, cuts, seed=6), np.zeros((int(0.3 * SR), 2)), v10_passby(3.5) * 1.3]
+             v10(rpm, cuts, seed=6), np.zeros((int(0.2 * SR), 2)), v10_passby(3.5) * 1.3,
+             v10_passby(3.2, 17900, 300, 10.0) * 1.3]
     x = np.concatenate(parts)
     x = np.tanh(x * 1.1) / 1.1
     x /= np.max(np.abs(x)) + 1e-9
