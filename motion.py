@@ -58,8 +58,8 @@ def rows_for(cfg, snap, post):
     team = lambda tid: rgb(cfg["team_colours"].get(tid, "#8a8f99"))
     pt = post["post_type"]
     rows, hero = [], None
-    if pt in ("race_result", "sprint_result"):
-        res = (snap["last_race"] if pt == "race_result" else snap["latest_sprint"])["results"][:10]
+    if pt in ("race_result", "sprint_result", "result_update"):
+        res = (snap["latest_sprint"] if pt == "sprint_result" else snap["last_race"])["results"][:10]
         for r in res:
             f, l = _split(r["name"])
             d = r["grid"] - r["pos"] if r["grid"] else 0

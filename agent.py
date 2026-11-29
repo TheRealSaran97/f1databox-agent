@@ -22,6 +22,7 @@ import yaml
 
 import design
 import f1data
+import health
 import writer
 
 ROOT = Path(__file__).parent
@@ -54,18 +55,36 @@ def plan(cfg, snap, history, now, force=False):
         return None, "daily post cap reached", None
     lr, nx = snap["last_race"], snap["next_race"]
 
-    # Instant: race result
+    # Instant: race result (only once the classification looks complete)
     if lr and snap["days_since_last_race"] is not None and snap["days_since_last_race"] <= 2 \
             and ("race_result", season, lr["round"]) not in done:
-        return ["race_result"], f"{lr['race']} result is out", "event"
+        ok, why = results_complete(lr["results"], "race")
+        if ok:
+            return ["race_result"], f"{lr['race']} result is out", "event"
+        log(f"Race result not posted yet: {why}")
+    # Correction: the official result changed after we posted it (e.g. post-race penalties)
+    if lr and snap["days_since_last_race"] is not None and snap["days_since_last_race"] <= 3 \
+            and ("result_update", season, lr["round"]) not in done:
+        posted = [h for h in history if h["post_type"] in ("race_result", "result_update")
+                  and h.get("season") == season and h.get("round") == lr["round"] and h.get("fingerprint")]
+        current = fingerprint(lr["results"])
+        if posted and current != posted[-1]["fingerprint"] and results_complete(lr["results"], "race")[0]:
+            snap["_old_fp"] = posted[-1]["fingerprint"]
+            return ["result_update"], f"{lr['race']} official result changed since we posted it", "event"
     # Instant: sprint / qualifying for the coming race (skip once that race is over)
     upcoming_round = nx["round"] if nx and int(nx["season"]) == season else None
     sp = snap.get("latest_sprint")
     if sp and sp["round"] == upcoming_round and ("sprint_result", season, sp["round"]) not in done:
-        return ["sprint_result"], f"{sp['race']} sprint result is out", "event"
+        ok, why = results_complete(sp["results"], "sprint")
+        if ok:
+            return ["sprint_result"], f"{sp['race']} sprint result is out", "event"
+        log(f"Sprint result not posted yet: {why}")
     q = snap.get("latest_qualifying")
     if q and q["round"] == upcoming_round and ("qualifying_result", season, q["round"]) not in done:
-        return ["qualifying_result"], f"{q['race']} qualifying result is out", "event"
+        ok, why = results_complete(q["results"], "qualifying")
+        if ok:
+            return ["qualifying_result"], f"{q['race']} qualifying result is out", "event"
+        log(f"Qualifying result not posted yet: {why}")
 
     # Daily post
     if not force and any(h["date"] == today and h.get("kind", "daily") == "daily" for h in history):
@@ -84,6 +103,24 @@ def plan(cfg, snap, history, now, force=False):
         pool.append("on_this_day")
     pool.append("stat_spotlight")
     return pool, "regular day: pick the freshest angle", "daily"
+
+
+def results_complete(rows, kind, min_rows=15):
+    """Hold result posts until the data looks complete: enough drivers, positions 1..10 in order,
+    and a time for P1. Data feeds sometimes publish partial classifications first."""
+    if not rows or len(rows) < min_rows:
+        return False, f"only {len(rows or [])} drivers classified so far"
+    if [r["pos"] for r in rows[:10]] != list(range(1, 11)):
+        return False, "positions 1-10 are not complete yet"
+    t = rows[0].get("time") or ""
+    if not re.search(r"\d", t):
+        return False, f"no {kind} time for P1 yet"
+    return True, ""
+
+
+def fingerprint(rows):
+    """Top-10 order, to notice when the official result changes after we posted it."""
+    return [r.get("code") or r["name"] for r in rows[:10]]
 
 
 def unused_metrics(history):
@@ -253,6 +290,17 @@ class Instagram:
         link = self.call("GET", media_id, fields="permalink").get("permalink", "")
         return media_id, link
 
+    def already_posted(self, caption, hours=72):
+        """Look at our recent Instagram posts; return the one that already carries this caption."""
+        first = caption.strip().split("\n")[0][:90]
+        data = self.call("GET", f"{self.uid}/media", fields="caption,timestamp,permalink", limit=15).get("data", [])
+        cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)
+        for m in data:
+            ts = dt.datetime.strptime(m["timestamp"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc)
+            if ts >= cutoff and first and first in (m.get("caption") or ""):
+                return m
+        return None
+
     def image(self, url, caption):
         return self.publish(self.call("POST", f"{self.uid}/media", image_url=url, caption=caption)["id"])
 
@@ -379,6 +427,53 @@ def diagnose(cfg):
 
 
 # --------------------------------------------------------------------------- MAIN
+def history_entry(snap, post, now, kind, fmt, media_id, link):
+    pt = post["post_type"]
+    round_for = {"race_result": (snap["last_race"] or {}).get("round"),
+                 "result_update": (snap["last_race"] or {}).get("round"),
+                 "race_preview": (snap["next_race"] or {}).get("round"),
+                 "qualifying_result": (snap.get("latest_qualifying") or {}).get("round"),
+                 "sprint_result": (snap.get("latest_sprint") or {}).get("round")}
+    season_for = int(snap["next_race"]["season"]) if pt == "race_preview" else snap["season"]
+    entry = {"date": now.date().isoformat(), "time": f"{now:%H:%M}", "kind": kind, "post_type": pt,
+             "format": fmt, "metric": post.get("metric"), "season": season_for,
+             "round": round_for.get(pt, snap["round"]), "headline": post["headline"],
+             "music": post.get("_music"), "media_id": media_id, "permalink": link}
+    if pt in ("race_result", "result_update") and snap.get("last_race"):
+        entry["fingerprint"] = fingerprint(snap["last_race"]["results"])
+    return entry
+
+
+def maintenance(cfg, history, state, state_file, snap, now, args):
+    """Once a day: Instagram connection check (alert issue if broken), old-media cleanup,
+    and on Mondays the weekly health report. Never blocks posting."""
+    if args.dry_run or state.get("maintenance_day") == now.date().isoformat():
+        return
+    try:
+        state["maintenance_day"] = now.date().isoformat()
+        state_file.write_text(json.dumps(state, indent=2))
+        notify = (cfg.get("youtube_shorts") or {}).get("notify", "")
+        ok, detail = health.token_check(cfg)
+        title = "⚠️ Instagram connection problem"
+        if ok:
+            health.close_issue(title, "Daily check: Instagram connection is OK again ✅")
+        else:
+            health.open_issue_once(title, (
+                "The daily read-only check could not reach your Instagram account, so posts will fail.\n\n"
+                f"Instagram said: `{detail}`\n\n**Fix:** regenerate the token on the Meta *Unified login* page "
+                "(Generate token → **Continue with Instagram**), update the `IG_ACCESS_TOKEN` secret, then run the "
+                "workflow with **Only check the Instagram connection**. This issue closes itself once the check passes."),
+                mention=notify)
+        removed = health.cleanup_media(cfg.get("keep_media_days", 30))
+        if removed:
+            log(f"Cleanup: removed {removed} old media files")
+        if now.weekday() == 0:
+            health.weekly_report(cfg, history, snap, ok, detail, removed, now)
+            log("Weekly health report opened")
+    except Exception as e:  # noqa: BLE001
+        log(f"Maintenance skipped: {e}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -400,7 +495,25 @@ def main():
         return
 
     log("Fetching live F1 data...")
-    snap = f1data.snapshot(now.date())
+    try:
+        snap = f1data.snapshot(now.date())
+    except Exception as e:  # data feed down: don't fail the run every 15 minutes, alert after 6 hours
+        since = state.setdefault("data_outage_since", now.isoformat(timespec="minutes"))
+        state_file.write_text(json.dumps(state, indent=2))
+        hours = (now - dt.datetime.fromisoformat(since)).total_seconds() / 3600
+        log(f"F1 data feed unavailable ({type(e).__name__}: {str(e)[:160]}); down for {hours:.1f} h")
+        if hours >= 6 and not args.dry_run:
+            health.open_issue_once("⚠️ F1 data feed unavailable",
+                                   f"The Jolpica-F1 data API has been unreachable since {since}. Posts are paused "
+                                   "until it's back; nothing to do on your side. This issue closes itself when it recovers.",
+                                   mention=(cfg.get("youtube_shorts") or {}).get("notify", ""))
+        maintenance(cfg, history, state, state_file, None, now, args)
+        return
+    if state.pop("data_outage_since", None):
+        state_file.write_text(json.dumps(state, indent=2))
+        if not args.dry_run:
+            health.close_issue("⚠️ F1 data feed unavailable", "Data feed is back ✅")
+    maintenance(cfg, history, state, state_file, snap, now, args)
     types, reason, kind = plan(cfg, snap, history, now, args.force)
     log(f"Season {snap['season']} round {snap['round']} | {reason} | options: {types}")
     if not types:
@@ -441,6 +554,13 @@ def main():
     # Build media for the chosen format, falling back to simpler formats if anything fails
     attempts = {"reel": ["reel", "carousel", "image"], "carousel": ["carousel", "image"]}.get(fmt, ["image"])
     ig = None if args.dry_run else Instagram(cfg)
+    if ig:
+        dup = ig.already_posted(post["caption"])
+        if dup:  # e.g. a previous run posted it but couldn't save history: record it, don't post twice
+            log(f"Already on Instagram ({dup.get('permalink')}); recording it instead of posting again")
+            history.append(history_entry(snap, post, now, kind, "existing", dup.get("id"), dup.get("permalink")))
+            HISTORY.write_text(json.dumps(history, indent=2, ensure_ascii=False))
+            return
     media_id = link = None
     for f in attempts:
         try:
@@ -479,6 +599,11 @@ def main():
                 until = (now + dt.timedelta(hours=hours)).isoformat(timespec="minutes")
                 state_file.write_text(json.dumps({"paused_until": until, "reason": msg[:300]}, indent=2))
                 log(f"Instagram refused access; pausing posts until {until}. Fix the token/app, then run with 'Post now'.")
+                health.open_issue_once("⚠️ Instagram connection problem", (
+                    f"Instagram refused a post and posting is paused until {until}.\n\nInstagram said: `{msg[:300]}`\n\n"
+                    "**Fix:** regenerate the token on the Meta *Unified login* page (Generate token → **Continue with "
+                    "Instagram**), update the `IG_ACCESS_TOKEN` secret, then run the workflow with **Post now**."),
+                    mention=(cfg.get("youtube_shorts") or {}).get("notify", ""))
                 raise
             if f == attempts[-1]:
                 raise
@@ -486,19 +611,11 @@ def main():
         log(f"Dry run complete.\n\n{caption}")
         return
 
-    round_for = {"race_result": snap["last_race"]["round"] if snap["last_race"] else None,
-                 "race_preview": snap["next_race"]["round"] if snap["next_race"] else None,
-                 "qualifying_result": (snap.get("latest_qualifying") or {}).get("round"),
-                 "sprint_result": (snap.get("latest_sprint") or {}).get("round")}
-    season_for = int(snap["next_race"]["season"]) if post["post_type"] == "race_preview" else snap["season"]
-    history.append({"date": now.date().isoformat(), "time": f"{now:%H:%M}", "kind": kind,
-                    "post_type": post["post_type"], "format": fmt, "metric": post.get("metric"),
-                    "season": season_for, "round": round_for.get(post["post_type"], snap["round"]),
-                    "headline": post["headline"], "music": post.get("_music"),
-                    "media_id": media_id, "permalink": link})
+    history.append(history_entry(snap, post, now, kind, fmt, media_id, link))
     HISTORY.write_text(json.dumps(history, indent=2, ensure_ascii=False))
-    if state_file.exists():
-        state_file.unlink()
+    if state.pop("paused_until", None):
+        state.pop("reason", None)
+        state_file.write_text(json.dumps(state, indent=2))
     log(f"Published {fmt}! {link}")
 
     if (cfg.get("youtube_shorts") or {}).get("enabled") and \

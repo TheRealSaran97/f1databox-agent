@@ -342,13 +342,13 @@ def on_this_day(card, snap, post):
 
 
 RENDERERS = {
-    "race_result": race_result, "sprint_result": sprint_result, "qualifying_result": qualifying_result,
+    "race_result": race_result, "result_update": race_result, "sprint_result": sprint_result, "qualifying_result": qualifying_result,
     "driver_standings": driver_standings, "constructor_standings": constructor_standings,
     "stat_spotlight": stat_spotlight, "head_to_head": head_to_head, "race_preview": race_preview,
     "on_this_day": on_this_day,
 }
 KICKERS = {
-    "race_result": "Race result", "sprint_result": "Sprint result", "qualifying_result": "Qualifying result",
+    "race_result": "Race result", "result_update": "Updated result", "sprint_result": "Sprint result", "qualifying_result": "Qualifying result",
     "driver_standings": "Drivers' championship", "constructor_standings": "Constructors' championship",
     "stat_spotlight": "Stat spotlight", "head_to_head": "Teammate quali head-to-head", "race_preview": "Race week",
     "on_this_day": "On this day",
@@ -362,6 +362,8 @@ def _n(v):
 def _kicker(snap, ptype, post):
     if ptype == "race_result":
         return f"{snap['last_race']['race']}  ·  result"
+    if ptype == "result_update":
+        return f"{snap['last_race']['race']}  ·  updated result"
     if ptype == "sprint_result":
         return f"{snap['latest_sprint']['race']}  ·  sprint"
     if ptype == "qualifying_result":
@@ -453,6 +455,7 @@ def cta_slide(cfg, snap, post, path):
 
 EXTRA_SLIDES = {  # extra data slides added to carousels, per post type
     "race_result": [("driver_standings", "The title picture now", "Drivers' standings after this race")],
+    "result_update": [],
     "sprint_result": [("driver_standings", "The title picture now", "Drivers' standings after the sprint")],
     "race_preview": [("driver_standings", "The title fight so far", "Drivers' standings coming into this weekend")],
     "driver_standings": [("constructor_standings", "And the teams?", "Constructors' standings")],

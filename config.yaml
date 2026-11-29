@@ -10,6 +10,7 @@ theme: cyan                # classic (black/red) | cyan | lime | amber
 # ---- When to post ----
 daily_post_hour: 19        # one regular post per day, at/after this hour (display_timezone)
 max_posts_per_day: 4       # safety cap (results + daily)
+keep_media_days: 30        # rendered images/videos older than this are deleted from the repo (captions/history kept)
 # Results (qualifying, sprint, race) are posted as soon as the data is published, any time of day.
 
 # ---- Format per post type: reel | carousel | image ----
@@ -17,6 +18,7 @@ max_posts_per_day: 4       # safety cap (results + daily)
 # If a Reel or carousel fails for any reason, the agent falls back to a single image.
 formats:
   race_result: reel
+  result_update: image
   qualifying_result: reel
   sprint_result: carousel
   race_preview: carousel
@@ -43,6 +45,7 @@ music:
   # Put a single name to always use one track, or "random" to pick from all tracks.
   by_post_type:
     race_result:           [race, v10, hype]
+    result_update:         [tense]
     qualifying_result:     [race, v10, tense]
     sprint_result:         [hype, race, v10]
     race_preview:          [epic, race, tense]

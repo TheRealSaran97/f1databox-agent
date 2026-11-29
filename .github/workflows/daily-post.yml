@@ -19,7 +19,8 @@ on:
 
 permissions:
   contents: write            # to save images + history.json back to the repo
-  issues: write              # to open 'YouTube Short ready' issues
+  issues: write              # 'YouTube Short ready', alerts and weekly health reports
+  actions: read              # schedule statistics for the weekly health report
 
 concurrency: daily-post
 

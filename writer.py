@@ -226,7 +226,32 @@ def on_this_day(snap, rng, ev):
     return headline, sub, "\n".join(lines), ["OnThisDay", "F1History", surname(w["name"]), ev["race"].replace(" ", "")]
 
 
+def result_update(snap, rng):
+    """Correction post when the official classification changes after we posted (e.g. penalties)."""
+    lr = snap["last_race"]
+    old = snap.get("_old_fp") or []
+    res = lr["results"]
+    new = [r.get("code") or r["name"] for r in res[:10]]
+    names = {(r.get("code") or r["name"]): r["name"] for r in res}
+    changes = []
+    for i, c in enumerate(new):
+        if c in old and old.index(c) != i:
+            changes.append(f"{names.get(c, c)}: P{old.index(c) + 1} → P{i + 1}")
+        elif c not in old:
+            changes.append(f"{names.get(c, c)}: now P{i + 1}")
+    for c in old:
+        if c not in new:
+            changes.append(f"{c}: out of the top 10")
+    race = short_race(lr["race"])
+    headline = f"{race}: result updated"
+    sub = f"{len(changes)} change{'s' if len(changes) != 1 else ''} in the top 10 · official classification"
+    lines = [f"🔄 The official {lr['race']} classification has changed since our result post.", ""] + \
+            [f"• {c}" for c in changes[:8]] + ["", "Updated top 10 on the card.", "", "Fair call or harsh? 👇"]
+    return headline, sub, "\n".join(lines), [lr["race"].replace(" ", ""), "OfficialResult", "F1Stewards"]
+
+
 SHARE_LINES = {
+    "result_update": ["Send this to whoever posted the old result", "Send this to your F1 group chat"],
     "race_result": ["Send this to the friend who called this result", "Send this to your F1 group chat"],
     "qualifying_result": ["Send this to the friend who said {d} had no chance", "Send this to your F1 group chat"],
     "sprint_result": ["Send this to your F1 group chat"],

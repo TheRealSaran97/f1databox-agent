@@ -1,4 +1,6 @@
-anthropic>=0.40
-requests>=2.31
-PyYAML>=6.0
-Pillow>=10.1
+# Pinned so a library update can't break the agent overnight. Update deliberately.
+requests==2.34.2
+PyYAML==6.0.3
+Pillow==12.3.0
+# Optional: only used if ANTHROPIC_API_KEY is set (Claude-written captions)
+anthropic>=0.40,<2

@@ -74,3 +74,23 @@ python agent.py --dry-run     # writes posts/<date>.jpg and prints the caption
 - **Safety:** the agent skips the run if it already posted today, retries on API hiccups, and keeps every image and caption in `posts/` as an audit trail.
 - **Limits:** Instagram allows 100 API posts per 24 hours, so one a day is well within that.
 - **Failures:** GitHub emails you when a workflow fails.
+
+
+## Reliability and monitoring
+- **No double posts:** before posting, the agent checks your recent Instagram posts and skips anything already there.
+- **No wrong numbers:** result posts wait until the classification looks complete (enough drivers, positions 1–10 and a time for P1).
+- **Corrections:** if the official race result changes after posting (for example after post-race penalties), the agent posts an **updated result** card listing what changed. This happens at most once per race.
+- **Data outages:** if the F1 data feed is down, runs end quietly instead of failing every 15 minutes. After 6 hours an alert issue is opened, and it closes itself when the feed recovers.
+- **Daily connection check:** a read-only Instagram check runs once a day. If it fails, an **"⚠️ Instagram connection problem"** issue is opened with the fix steps, and it closes itself once the check passes again.
+- **Weekly health report** (Mondays): posts published, failed runs, how many scheduled checks GitHub actually ran, token status and the next race.
+- **Cleanup:** rendered images and videos older than `keep_media_days` (30) are deleted. Captions and history are kept.
+
+### Reliable scheduling (optional, recommended)
+GitHub often delays or skips scheduled runs. To trigger the agent on time from a free external scheduler:
+1. On GitHub, go to **Settings → Developer settings → Fine-grained tokens → Generate new token**. Choose **only** this repository, set the permission **Actions: Read and write**, and copy the token.
+2. On **cron-job.org** (free), create a job:
+   - URL: `https://api.github.com/repos/TheRealSaran97/f1databox-agent/actions/workflows/daily-post.yml/dispatches`
+   - Method: **POST**, every **15 minutes**
+   - Headers: `Authorization: Bearer <your token>`, `Accept: application/vnd.github+json`
+   - Body: `{"ref":"main"}`
+3. Leave the GitHub schedule in place as a backup. Duplicate runs are safe, because the agent never posts the same thing twice.
