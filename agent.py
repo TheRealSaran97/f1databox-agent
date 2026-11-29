@@ -281,13 +281,26 @@ class Instagram:
         return self.publish(container)
 
 
+def pick_music(cfg, post_type, seed=""):
+    """Choose the background track for a Reel/Short from config.yaml (music section)."""
+    import random
+    m = cfg.get("music") or {}
+    tracks = {k: ROOT / v for k, v in (m.get("tracks") or {}).items() if (ROOT / v).exists()}
+    if not m.get("enabled") or not tracks:
+        return None, None
+    choice = (m.get("by_post_type") or {}).get(post_type) or m.get("default") or "random"
+    if choice == "random" or choice not in tracks:
+        choice = random.Random(seed).choice(sorted(tracks))
+    return choice, tracks[choice]
+
+
 # --------------------------------------------------------------------------- 5. YOUTUBE SHORTS (semi-automatic)
 def youtube_short(cfg, snap, post, fmt, stem, caption_body, tags):
     """Prepare a YouTube Short and open a GitHub issue so the owner gets notified to upload it."""
     yt = cfg.get("youtube_shorts") or {}
     video = POSTS / f"{stem}.mp4"
     if not video.exists():
-        design.reel(cfg, snap, post, video)
+        design.reel(cfg, snap, post, video, audio=pick_music(cfg, post["post_type"], stem)[1])
     url = host_files(cfg, [video])[0]
     title = f"{post['headline']} | F1 stats #Shorts"[:100]
     yt_tags = ", ".join(t for t in post["hashtags"][:12])
@@ -426,8 +439,9 @@ def main():
         try:
             if f == "reel":
                 video = POSTS / f"{stem}.mp4"
-                design.reel(cfg, snap, post, video)
-                log(f"Reel rendered: {video}")
+                track_name, track = pick_music(cfg, post["post_type"], stem)
+                design.reel(cfg, snap, post, video, audio=track)
+                log(f"Reel rendered: {video} (music: {track_name or 'none'})")
                 if args.dry_run:
                     break
                 cover_url = host_files(cfg, [POSTS / f"{stem}-cover.jpg"])[0]

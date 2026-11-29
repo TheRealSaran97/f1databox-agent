@@ -13,7 +13,7 @@ Every day, with no human involved, the agent:
 
 ### Built for reach
 - **Instant results:** on race weekends the agent checks every 15 minutes and posts **qualifying, sprint and race results** as soon as the data is published, while people are still talking about it.
-- **Reels:** results, stat spotlights and team standings go out as animated 9:16 Reels (rows wipe in like growing bars). Reels reach the most non-followers. To add music, put a royalty-free `.mp3` in the repo and set `reel_audio` in `config.yaml`.
+- **Reels:** results, stat spotlights and team standings go out as animated 9:16 Reels (rows wipe in like growing bars). Reels reach the most non-followers. They come with original, royalty-free music (`audio/`, made by `tools/make_music.py`). The `music` section of `config.yaml` sets which track goes with each post type.
 - **Carousels:** previews, standings and head-to-heads go out as swipeable carousels: a bold hook slide, the data, an extra data slide, and a share-prompt slide.
 - **Built for DM shares:** every caption and Reel ends with a "Send this to…" line, because DM sends are Instagram's strongest signal for reaching new people.
 - **More variety:** qualifying, sprint, "on this day" history, stat spotlights, teammate battles, standings and race previews.

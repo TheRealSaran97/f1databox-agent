@@ -463,7 +463,7 @@ def _ease(x):
     return 1 - (1 - x) ** 3
 
 
-def reel(cfg, snap, post, out_path, seconds=11):
+def reel(cfg, snap, post, out_path, seconds=11, audio=None):
     """Animated 9:16 Reel: header first, then each row wipes in left-to-right (bars 'grow')."""
     import subprocess
 
@@ -486,12 +486,11 @@ def reel(cfg, snap, post, out_path, seconds=11):
     reveal_start, reveal_end = 0.8, seconds * 0.62   # seconds
     per = (reveal_end - reveal_start) / max(n, 1)
     total = int(seconds * FPS)
-    audio = cfg.get("reel_audio") or ""
-    audio_path = Path(__file__).parent / audio if audio else None
+    audio_path = Path(audio) if audio else None
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RW}x{RH}",
            "-r", str(FPS), "-i", "-"]
     if audio_path and audio_path.exists():
-        cmd += ["-i", str(audio_path), "-af", f"afade=t=out:st={seconds - 1.5}:d=1.5"]
+        cmd += ["-stream_loop", "-1", "-i", str(audio_path), "-af", f"afade=t=out:st={seconds - 1.5}:d=1.5"]
     else:  # silent track: Instagram expects an audio stream
         cmd += ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"]
     cmd += ["-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",

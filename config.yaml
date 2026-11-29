@@ -23,9 +23,29 @@ formats:
   stat_spotlight: reel
   on_this_day: image
 
-# Optional background music for Reels: put a royalty-free .mp3 in the repo (e.g. audio/track.mp3)
-# and set its path here. Leave empty for silent Reels.
-reel_audio: ""
+# ---- Music for Reels and YouTube Shorts ----
+# All tracks in audio/ are original compositions made by tools/make_music.py: royalty-free, safe from
+# copyright claims on Instagram and YouTube. To use your own royalty-free track, drop the .mp3 in audio/,
+# add it under `tracks`, then point a post type at it.
+music:
+  enabled: true
+  tracks:
+    race:  audio/race.mp3    # F1 start lights -> engine rev -> lights out, full-throttle beat
+    hype:  audio/hype.mp3    # fast four-on-the-floor, arpeggios
+    tense: audio/tense.mp3   # ticking clock, pulsing bass
+    epic:  audio/epic.mp3    # big toms, wide pads
+    chill: audio/chill.mp3   # soft lo-fi groove
+  by_post_type:              # track name, or "random"
+    race_result: race
+    qualifying_result: race
+    sprint_result: hype
+    race_preview: epic
+    driver_standings: tense
+    constructor_standings: hype
+    head_to_head: tense
+    stat_spotlight: hype
+    on_this_day: epic
+  default: race              # for anything not listed above
 
 # ---- YouTube Shorts (semi-automatic) ----
 # For each post, the agent makes a 9:16 Short and opens a GitHub issue with a download link,
