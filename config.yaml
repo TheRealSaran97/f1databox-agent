@@ -5,7 +5,7 @@ voice: "sharp, confident, data-nerd energy. Short lines. Lets numbers do the tal
 hashtags_per_post: 15
 
 # ---- Look ----
-theme: classic             # classic (black/red) | cyan | lime | amber
+theme: cyan                # classic (black/red) | cyan | lime | amber
 
 # ---- When to post ----
 daily_post_hour: 19        # one regular post per day, at/after this hour (display_timezone)
