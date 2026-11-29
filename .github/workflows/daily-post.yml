@@ -12,6 +12,10 @@ on:
         description: "Post now even if it's before the daily time"
         type: boolean
         default: false
+      diagnose:
+        description: "Only check the Instagram connection (posts nothing)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write            # to save images + history.json back to the repo
@@ -43,7 +47,7 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python agent.py ${{ inputs.force && '--force' || '' }}
+        run: python agent.py ${{ inputs.force && '--force' || '' }} ${{ inputs.diagnose && '--diagnose' || '' }}
       - name: Save history
         if: always()
         run: |

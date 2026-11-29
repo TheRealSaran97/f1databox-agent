@@ -333,12 +333,41 @@ Then close this issue ✅
     log(f"YouTube Short issue opened: {r.json().get('html_url')}")
 
 
+def diagnose(cfg):
+    """Read-only checks that show which part of Meta's access is failing. Never posts."""
+    base = f"https://{cfg['graph_api_host']}/{cfg['graph_api_version']}"
+    token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    uid = os.environ.get("IG_USER_ID", "").strip()
+    print(f"Token present: {bool(token)} (length {len(token)}), starts with: {token[:4]}...")
+    print(f"IG_USER_ID: {uid or '(not set)'}\n")
+    checks = [("Who does the token belong to", "me", {"fields": "id,name"}),
+              ("Instagram accounts the token can use", "me/assigned_instagram_accounts", {}),
+              ("Read the Instagram account", uid, {"fields": "id,username"}),
+              ("Publishing quota (needs publish permission)", f"{uid}/content_publishing_limit",
+               {"fields": "quota_usage,config"})]
+    for label, path, params in checks:
+        if not path:
+            continue
+        try:
+            r = requests.get(f"{base}/{path}", params={**params, "access_token": token}, timeout=30)
+            body = r.text[:400]
+        except Exception as e:
+            body = str(e)
+            r = None
+        ok = "OK  " if r is not None and r.ok else "FAIL"
+        print(f"[{ok}] {label}\n       {body}\n")
+    print("Read-only check finished: nothing was posted.")
+
+
 # --------------------------------------------------------------------------- MAIN
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--force", action="store_true", help="ignore the daily time/limit checks")
+    ap.add_argument("--diagnose", action="store_true", help="check the Instagram token/app without posting")
     args = ap.parse_args()
+    if args.diagnose:
+        return diagnose(yaml.safe_load((ROOT / "config.yaml").read_text()))
 
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
     history = json.loads(HISTORY.read_text()) if HISTORY.exists() else []
