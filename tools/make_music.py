@@ -85,6 +85,38 @@ def tom(f=110, length=0.6):
     return np.sin(2 * np.pi * (f + 40 * np.exp(-t * 12)) * t) * np.exp(-t * 6)
 
 
+def clap(length=0.25):
+    t = np.arange(int(length * SR)) / SR
+    n = rng.uniform(-1, 1, len(t))
+    n = n - lowpass(n, 900)
+    e = np.zeros_like(t)
+    for k, off in enumerate((0.0, 0.011, 0.022, 0.034)):  # a few hands, slightly apart
+        m = t >= off
+        e[m] += np.exp(-(t[m] - off) * (55 if k < 3 else 16))
+    return lowpass(n * e, 7000)
+
+
+def crash(length=1.8):
+    t = np.arange(int(length * SR)) / SR
+    n = rng.uniform(-1, 1, len(t))
+    n = n - lowpass(n, 3500)
+    metal = sum(np.sin(2 * np.pi * f * t) for f in (3200, 4870, 6110, 7330)) * 0.15
+    return (n + metal) * np.exp(-t * 2.2)
+
+
+def big_snare():
+    a, b = snare(0.25), clap(0.25)
+    n = min(len(a), len(b))
+    return a[:n] * 0.8 + b[:n] * 0.7
+
+
+def fill(t, at_beat, beats=1.0, gain=0.6, start_f=180):
+    """Tom fill: 16ths falling in pitch, ending in a crash on the next downbeat."""
+    steps = int(beats * 4)
+    for k in range(steps):
+        t.add(tom(start_f - k * (start_f * 0.5 / steps), 0.25), at_beat + k / 4, gain * (0.7 + 0.3 * k / steps))
+
+
 def riser(length):
     t = np.arange(int(length * SR)) / SR
     n = rng.uniform(-1, 1, len(t))
@@ -139,7 +171,7 @@ def hype():  # 128 BPM, driving four-on-the-floor, minor arpeggio: results & sta
             t.add(hat(), bar * 4 + b + 0.5, 0.35)
             t.add(hat(), bar * 4 + b + 0.75, 0.15)
             if b in (1, 3):
-                t.add(snare(), bar * 4 + b, 0.45)
+                t.add(big_snare(), bar * 4 + b, 0.5)
             bass = lowpass(saw(note(root - 24), t.beat * 0.45), 500) * env(t.beat * 0.45, d=0.1, s=0.5, r=0.05)
             t.add(bass, bar * 4 + b + 0.5, 0.55)
         for step in range(16):  # 16th-note arpeggio
@@ -147,6 +179,10 @@ def hype():  # 128 BPM, driving four-on-the-floor, minor arpeggio: results & sta
             tone = lowpass(square(note(n + 12), t.beat / 4 * 0.9, 0.3), 2500) * env(t.beat / 4 * 0.9, d=0.05, s=0.4, r=0.03)
             t.add(tone, bar * 4 + step / 4, 0.16)
         t.add(chord([root, root + 4, root + 7], t.beat * 4, cutoff=1200), bar * 4, 0.5)
+        if bar % 4 == 0:
+            t.add(crash(), bar * 4, 0.35)
+        if bar % 4 == 3:
+            fill(t, bar * 4 + 3, 1.0, 0.5, 170)
     t.add(riser(t.beat * 4), 28, 0.25)
     return t
 
@@ -159,6 +195,11 @@ def tense():  # 100 BPM, ticking clock + pulsing low bass: qualifying, title fig
             pulse = lowpass(saw(note(33), t.beat / 2 * 0.8), 260 + bar * 60) * env(t.beat / 2 * 0.8, d=0.08, s=0.6, r=0.04)
             t.add(pulse, bar * 4 + step / 2, 0.7)
         t.add(kick(0.4, 0.9), bar * 4, 1.0)
+        t.add(clap(), bar * 4 + 3, 0.35)
+        if bar % 4 == 0:
+            t.add(crash(2.4), bar * 4, 0.25)
+        if bar % 4 == 3:
+            fill(t, bar * 4 + 3.5, 0.5, 0.45, 150)
         t.add(kick(0.4, 0.7), bar * 4 + 2.5, 0.8)
         stab = [57, 60, 64] if bar % 2 == 0 else [56, 60, 63]
         t.add(chord(stab, t.beat * 0.5, cutoff=1500, gain=0.35), bar * 4 + 3, 1.0)
@@ -179,8 +220,10 @@ def epic():  # 90 BPM, big toms and wide pads: previews, history, on-this-day
         t.add(kick(0.5, 0.8), bar * 4 + 2, 0.9)
         for k, f in enumerate((140, 120, 100)):
             t.add(tom(f), bar * 4 + 3 + k / 3, 0.5)
-        t.add(snare(), bar * 4 + 1, 0.3)
-        t.add(snare(), bar * 4 + 3, 0.3)
+        t.add(big_snare(), bar * 4 + 1, 0.35)
+        t.add(big_snare(), bar * 4 + 3, 0.35)
+        if bar % 2 == 0:
+            t.add(crash(2.5), bar * 4, 0.3)
     return t
 
 
@@ -238,6 +281,10 @@ def race():  # 140 BPM: start lights -> engine rev -> lights out -> full-throttl
     # 0-2.6 s: five start-light beeps, one per beat, engine idling and revving underneath
     for i in range(5):
         t.add(beep(880, 0.16), i * 1.0, 0.45)
+    for k in range(8):  # tom roll building under the last start lights
+        t.add(tom(95 + k * 9, 0.3), 2.0 + k * 0.25, 0.25 + 0.05 * k)
+    for k in range(8):  # snare roll into lights out
+        t.add(snare(0.12), 4.0 + k * 0.25, 0.12 + 0.05 * k)
     eng = engine([(0.9, 70, 95), (0.6, 95, 160), (0.25, 160, 120), (0.55, 120, 210), (0.25, 210, 150), (0.4, 150, 260)])
     t.add(eng * np.linspace(0.3, 1.0, len(eng)), 0, 0.55)
     t.add(riser(1.0 * t.beat * 5), 0, 0.15)
@@ -248,13 +295,24 @@ def race():  # 140 BPM: start lights -> engine rev -> lights out -> full-throttl
     for bar in range(8):
         b0 = drop + bar * 4
         root = prog[bar % 4]
+        if bar % 4 == 0:
+            t.add(crash(), b0, 0.45)
+            t.add(kick(0.4, 1.3), b0, 0.6)  # extra weight on the drop
+        last_bar_of_phrase = bar % 4 == 3
         for b in range(4):
-            t.add(kick(0.3, 1.1), b0 + b, 1.0)
-            t.add(hat(), b0 + b + 0.5, 0.35)
-            for q in (0.25, 0.75):
-                t.add(hat(), b0 + b + q, 0.12)
+            t.add(kick(0.3, 1.2), b0 + b, 1.0)
+            if bar % 2 == 1 and b == 3:
+                t.add(kick(0.25, 1.0), b0 + b + 0.5, 0.7)  # syncopated push
+            if last_bar_of_phrase and b == 3:
+                fill(t, b0 + 3, 1.0, 0.65, 190)
+                continue
+            for q in (0.0, 0.25, 0.5, 0.75):  # 16th hats, accented on the offbeat
+                t.add(hat(), b0 + b + q, 0.38 if q == 0.5 else 0.14)
             if b in (1, 3):
-                t.add(snare(), b0 + b, 0.55)
+                t.add(big_snare(), b0 + b, 0.6)
+            if b == 3 and bar % 2 == 0:
+                t.add(hat(open_=True), b0 + b + 0.5, 0.2)
+        for b in range(4):
             for e in (0.5, 0.75):  # galloping bass
                 bl = t.beat * 0.22
                 t.add(lowpass(saw(note(root - 24), bl), 700) * env(bl, d=0.05, s=0.6, r=0.03), b0 + b + e, 0.6)
