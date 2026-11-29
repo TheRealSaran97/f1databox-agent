@@ -186,61 +186,77 @@ def rpm_launch(gears=4, start=11000, redline=18800, drop=3600, first=0.75, step=
 
 
 def v10(rpm, cuts=(), seed=3):
-    """Physically inspired V10: 5 combustion pulses per crank revolution (10 cyl, 4-stroke),
-    uneven cylinder pulses for rasp, exhaust resonances, intake roar, gearbox whine, shift cracks."""
+    """V10 built from combustion pulses (no pure tones): 10 cylinders, 4-stroke -> 5 firings per
+    crank revolution. Each firing is a short, noisy pressure pulse with its own strength and timing
+    jitter. Synthesised at 4x sample rate to avoid aliasing whistles, then coloured by the exhaust."""
     r = np.random.default_rng(seed)
+    OS = 4
+    sr4 = SR * OS
     n = len(rpm)
-    jitter = lp(r.standard_normal(n), 25)
-    rpm = rpm * (1 + 0.012 * jitter / (np.std(jitter) + 1e-9))   # real engines never hold a perfectly steady pitch
-    revs = np.cumsum(rpm / 60.0) / SR                  # crank revolutions
-    ev = np.floor(revs * 5).astype(np.int64)            # firing event index
-    fire = np.zeros(n)
-    idx = np.nonzero(np.diff(ev, prepend=ev[0]))[0]
-    cyl_gain = r.uniform(0.62, 1.38, 10)                # each cylinder different -> V10 rasp
-    fire[idx] = cyl_gain[ev[idx] % 10] * (1 + 0.08 * r.standard_normal(len(idx)))
-    for c in cuts:                                      # ignition cut on upshift
-        a, b = int(c * SR), int((c + 0.035) * SR)
-        fire[a:b] *= 0.08
-    # exhaust: fixed resonances (formants) excited by each combustion pulse
-    t = tt(0.012)
-    ir = sum(np.exp(-t * d) * np.sin(2 * np.pi * f * t) * g
-             for f, d, g in ((620, 260, 0.7), (1450, 380, 1.0), (2900, 600, 0.8), (4300, 900, 0.5), (6100, 1400, 0.25)))
-    exhaust = fftconvolve(fire, ir)[:n]
-    # combustion tone that follows the firing frequency (keeps the scream musical)
-    ph = 2 * np.pi * revs * 5
-    tone = sum(np.sin(ph * k + k) / k ** 0.9 for k in range(1, 7))
-    # intake roar + gear whine
-    roar = bp(r.uniform(-1, 1, n), 1800, 7000) * (0.5 + 0.5 * np.sin(ph) ** 2)
-    whine = np.sin(2 * np.pi * np.cumsum(rpm / 60.0 * 7.3) / SR) * 0.06
-    load = np.clip((rpm - 9000) / 10000, 0.3, 1.0)
-    x = exhaust * 2.0 + tone * 0.2 * load + roar * 0.3 + whine
-    x = np.tanh(x * 1.4)
-    for c in cuts:                                      # shift crack / backfire pop
-        i = int((c + 0.012) * SR)
-        pop = hp(r.uniform(-1, 1, int(0.03 * SR)), 900) * np.exp(-tt(0.03) * 120)
-        x[i:i + len(pop)] += pop[: n - i] * 0.8
-    x = hp(lp(x, 11000), 120)
-    # two "microphones": slightly different filtering/timing for width
-    return np.stack([x, np.roll(lp(x, 8500), 25)], axis=1) * 0.6
+    rpm4 = np.interp(np.arange(n * OS) / OS, np.arange(n), rpm)
+    jit = lp(r.standard_normal(len(rpm4)), 20 * OS)
+    rpm4 = rpm4 * (1 + 0.015 * jit / (np.std(jit) + 1e-9))     # engines never hold a perfectly steady rpm
+    fires = np.floor(np.cumsum(rpm4 / 60.0) / sr4 * 5).astype(np.int64)
+    idx = np.nonzero(np.diff(fires, prepend=fires[0]))[0]
+    idx = np.clip(idx + r.integers(-2, 3, len(idx)), 0, len(rpm4) - 1)   # combustion timing jitter
+    cyl = r.uniform(0.55, 1.45, 10)                            # every cylinder slightly different
+    amp = cyl[fires[idx] % 10] * r.uniform(0.8, 1.2, len(idx))
+    for c in cuts:                                             # ignition cut on upshift
+        m = (idx >= int(c * sr4)) & (idx < int((c + 0.038) * sr4))
+        amp[m] *= 0.05
+    train = np.zeros(len(rpm4))
+    np.add.at(train, idx, amp)
+    # one combustion: fast pressure rise, quick decay, small negative rebound
+    tp = np.arange(int(0.0016 * sr4)) / sr4
+    pulse = (1 - np.exp(-tp / 0.00004)) * np.exp(-tp / 0.00032) - 0.35 * np.exp(-tp / 0.0009) * (1 - np.exp(-tp / 0.0003))
+    body = fftconvolve(train, pulse)[: len(train)]
+    # turbulent exhaust noise riding on each firing
+    nenv = fftconvolve(train, np.exp(-tp / 0.0005))[: len(train)]
+    turb = r.standard_normal(len(train)) * nenv
+    x4 = body * 1.0 + turb * 0.45
+    x = sosfilt(butter(8, 16000, "low", fs=sr4, output="sos"), x4)[::OS]   # anti-alias, back to 44.1k
+    # broad exhaust/body colour (wide, low-Q peaks so nothing whistles)
+    x = x + 0.8 * bp(x, 700, 1600) + 0.6 * bp(x, 2000, 4200) + 0.3 * lp(x, 300)
+    load = np.clip((rpm - 7000) / 11000, 0.35, 1.0)
+    x = np.tanh(x / (np.std(x) + 1e-9) * 0.55 * load)          # exhaust saturation, harsher at high load
+    for c in cuts:                                             # shift crack
+        i = int((c + 0.01) * SR)
+        crack = hp(r.uniform(-1, 1, int(0.025 * SR)), 700) * np.exp(-tt(0.025) * 140)
+        x[i:i + len(crack)] += crack[: n - i] * 0.9
+    x = hp(lp(x, 12000), 60)
+    return np.stack([x, np.roll(lp(x, 9000), 30)], axis=1) * 0.6
 
 
-def v10_passby(dur=2.2, rpm_level=17800, speed=0.24):
-    """V10 screaming past: constant high RPM, Doppler pitch drop, volume swell and pan sweep."""
-    long = dur * 1.5
-    base = v10(np.full(int(long * SR), float(rpm_level)) * (1 + 0.01 * np.sin(2 * np.pi * 0.7 * tt(long))), seed=5)
+def v10_passby(dur=3.0, rpm_level=17600, speed_kmh=290, distance=14.0):
+    """Physically modelled pass-by heard from trackside: retarded-time propagation (true Doppler),
+    1/r level, air absorption with distance, ground reflection, pan sweep."""
+    c = 343.0
+    v = speed_kmh / 3.6
+    pre = 0.25
+    src_len = dur + pre + 0.2
+    rpm = np.full(int(src_len * SR), float(rpm_level)) * (1 + 0.006 * np.sin(2 * np.pi * 1.3 * tt(src_len)))
+    src = v10(rpm, seed=8)
     t = tt(dur)
-    tc = dur / 2
-    doppler = 1 + speed * np.tanh(-(t - tc) * 3.2)          # higher approaching, lower leaving
-    src = np.cumsum(doppler) / SR * SR                      # read position in samples
-    src = np.clip(src, 0, len(base) - 2)
-    out = np.stack([np.interp(src, np.arange(len(base)), base[:, ch]) for ch in (0, 1)], axis=1)
-    swell = np.exp(-((t - tc) ** 2) / 0.12) * 0.9 + 0.1
-    pan = np.tanh((t - tc) * 3)
-    out *= swell[:, None]
-    out[:, 0] *= np.cos((pan + 1) * np.pi / 4) * 1.41
-    out[:, 1] *= np.sin((pan + 1) * np.pi / 4) * 1.41
-    return lp(out, 9000)
-
+    xpos = v * (t - dur / 2)
+    r = np.sqrt(distance ** 2 + xpos ** 2)
+    ret = t + pre - r / c                                      # time the heard sound left the car
+    pos = np.clip(ret * SR, 0, len(src) - 2)
+    heard = np.stack([np.interp(pos, np.arange(len(src)), src[:, ch]) for ch in (0, 1)], axis=1)
+    # ground reflection (path difference -> short, moving delay)
+    h = 0.6
+    r2 = np.sqrt(distance ** 2 + xpos ** 2 + (2 * h) ** 2)
+    pos2 = np.clip((t + pre - r2 / c) * SR, 0, len(src) - 2)
+    refl = np.stack([np.interp(pos2, np.arange(len(src)), src[:, ch]) for ch in (0, 1)], axis=1)
+    heard = heard + 0.45 * refl
+    # air absorption: farther away -> duller
+    dull = lp(heard, 2500)
+    w = np.clip((r - distance) / 60, 0, 1)[:, None]
+    heard = heard * (1 - w) + dull * w
+    gain = (distance / r) ** 1.1
+    pan = xpos / r
+    heard[:, 0] *= gain * np.cos((pan + 1) * np.pi / 4) * 1.41
+    heard[:, 1] *= gain * np.sin((pan + 1) * np.pi / 4) * 1.41
+    return heard
 
 # ----------------------------------------------------------------------------- mixing
 def reverb_ir(seconds=2.2, damp=6000):
@@ -366,7 +382,7 @@ def race():
             n = lead[(bar * 4 + k) % len(lead)] if k % 2 == 0 else ch[(k // 2) % 3] + 24
             t.add(pluck(n, t.beat * 0.9), b0 + k, 0.32, "music", verb=0.3, delay=0.5)
         if bar in (2, 6):
-            t.add(v10_passby(2.2, 17600 + bar * 100), b0 + 1.8, 0.6, "fx", verb=0.2)
+            t.add(v10_passby(3.0, 17400 + bar * 100), b0 + 1.2, 0.7, "fx", verb=0.2)
         if bar == 3:
             t.add(riser(t.beat * 4), b0, 0.25, "fx")
         if bar == 4:
@@ -467,7 +483,7 @@ def v10_demo(path):
     """Standalone V10: idle blips, a launch through the gears, then a pass-by."""
     rpm, cuts = rpm_launch(gears=4)
     parts = [v10(np.full(int(0.8 * SR), 9000.0), seed=2) * 0.5,
-             v10(rpm, cuts, seed=6), np.zeros((int(0.3 * SR), 2)), v10_passby(2.6) * 1.3]
+             v10(rpm, cuts, seed=6), np.zeros((int(0.3 * SR), 2)), v10_passby(3.5) * 1.3]
     x = np.concatenate(parts)
     x = np.tanh(x * 1.1) / 1.1
     x /= np.max(np.abs(x)) + 1e-9
