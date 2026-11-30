@@ -219,14 +219,14 @@ def _value_text(r, p):
 
 
 # ----------------------------------------------------------------------------- the reel
-def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=12.0):
+def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=10.5):
     spec = rows_for(cfg, snap, post)
     rows, hero = spec["rows"], spec["hero"]
     bpm, drop = TRACK_TIMING.get(track_name or "", (120, 1.4))
     beat = 60 / bpm
     hook_end = max(1.3, min(drop, 2.8))
     stagger = beat / 2 if len(rows) > 6 else beat
-    outro_start = seconds - 2.3
+    outro_start = seconds - 1.9
 
     bg = _bg()
     lines = _speed_lines()
@@ -306,19 +306,14 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=12.0)
     tiles = [_row_tile(r, X1 - X0 + 86, row_h) for r in rows]
     row_w = X1 - X0 + 86
 
-    # --- outro card
-    outro = Image.new("RGBA", (RW, RH), (0, 0, 0, 0))
+    # --- outro banner: follow + share, over the data (keeps people watching to the end and looping)
+    outro = Image.new("RGBA", (row_w, 190), (0, 0, 0, 0))
     od = ImageDraw.Draw(outro)
-    od.rounded_rectangle([X0 - 10, 640, RW - X0 + 10, 1300], radius=36, fill=(18, 20, 28, 245))
-    od.rounded_rectangle([X0 - 10, 640, RW - X0 + 10, 652], radius=6, fill=design.RED)
-    od.text((RW // 2, 760), "FOLLOW", font=anton(130), fill=WHITE, anchor="mm")
-    od.text((RW // 2, 880), cfg["handle"], font=mont(56, 800), fill=design.RED, anchor="mm")
-    od.text((RW // 2, 950), "The numbers behind every race", font=mont(34, 500), fill=(200, 204, 214), anchor="mm")
-    yy = 1050
-    for ln in _wrap(od, "📩 " + share if False else share, mont(36, 700), RW - 2 * X0 - 40)[:2]:
-        od.text((RW // 2, yy), ln, font=mont(36, 700), fill=WHITE, anchor="mm")
-        yy += 50
-    od.text((RW // 2, 1220), "SAVE IT  ·  SHARE IT", font=mont(28, 800), fill=design.GREY, anchor="mm")
+    od.rounded_rectangle([0, 0, row_w, 180], radius=28, fill=(12, 14, 20, 255))
+    od.rounded_rectangle([0, 0, 14, 180], radius=7, fill=design.RED)
+    od.text((40, 36), "FOLLOW  " + cfg["handle"], font=mont(40, 800), fill=design.RED)
+    for j, ln in enumerate(_wrap(od, share, mont(30, 600), row_w - 80)[:2]):
+        od.text((40, 96 + j * 40), ln, font=mont(30, 600), fill=WHITE)
 
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RW}x{RH}",
            "-r", str(FPS), "-i", "-"]
@@ -332,6 +327,7 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=12.0)
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
     total = int(seconds * FPS)
+    hook_frame = None
     for fi in range(total):
         t = fi / FPS
         frame = bg.copy()
@@ -347,8 +343,8 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=12.0)
             # HOOK: punch in (scale + fade), then fly up and fade out
             p_in = ease_back(t / 0.45)
             p_out = ease_out((t - hook_end) / 0.35) if t > hook_end else 0
-            scale = 1.18 - 0.18 * p_in
-            alpha = min(1.0, t / 0.25) * (1 - p_out)
+            scale = 0.92 + 0.08 * p_in   # zoom in (never crops the headline)
+            alpha = 1 - p_out          # visible from the very first frame (the preview frame matters)
             layer = hook if abs(scale - 1) < 0.005 else hook.resize((int(RW * scale), int(RH * scale)))
             ox, oy = (RW - layer.width) // 2, (RH - layer.height) // 2 - int(400 * p_out)
             if alpha > 0:
@@ -408,18 +404,16 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=12.0)
                     d.rounded_rectangle([x - 2, y + 4, x + row_w + 2, y + row_h - 4], radius=19,
                                         outline=tuple(int(c * k) for c in design.HIGHLIGHT), width=3)
         if t >= outro_start:
-            po = ease_back((t - outro_start) / 0.45)
-            dim = Image.new("RGBA", (RW, RH), (8, 9, 12, int(170 * min(1, (t - outro_start) / 0.3))))
-            frame.paste(dim, (0, 0), dim)
-            sc = 0.86 + 0.14 * po
-            layer = outro.resize((int(RW * sc), int(RH * sc)))
-            a = layer.getchannel("A").point(lambda v: int(v * min(1, (t - outro_start) / 0.25)))
-            frame.paste(layer, ((RW - layer.width) // 2, (RH - layer.height) // 2), a)
+            po = ease_back((t - outro_start) / 0.4)
+            a = outro.getchannel("A").point(lambda v: int(v * min(1, (t - outro_start) / 0.2)))
+            frame.paste(outro, (X0 - 20, BOTTOM - 200 + int(120 * (1 - po))), a)
+        if fi == int(0.7 * FPS):
+            hook_frame = frame.copy()  # grid/search thumbnail: the big headline
         proc.stdin.write(frame.tobytes())
     proc.stdin.close()
     if proc.wait() != 0:
         raise RuntimeError("ffmpeg failed to build the Reel")
     # Cover image for Instagram: the finished data scene
     cover = Path(str(out_path).replace(".mp4", "-cover.jpg"))
-    design.build_card(cfg, snap, post).img.save(cover, "JPEG", quality=93)
+    hook_frame.save(cover, "JPEG", quality=93)
     return out_path

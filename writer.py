@@ -33,12 +33,24 @@ def tag(s):
 
 
 def hashtags(cfg, extra, season):
+    """Instagram allows at most 5 hashtags (Dec 2025) and suppresses posts with more.
+    Use: #F1 + the 2 most specific tags (race / driver / team) + #F1Stats + #F1<season>."""
+    def norm(x):
+        x = tag(x).replace("GrandPrix", "GP")
+        return x
+    specific = []
+    for x in extra:
+        t = norm(x)
+        low = t.lower()
+        if t and low not in {s.lower() for s in specific} and low not in ("f1", f"f1{season}") \
+                and not low.startswith("f1stats"):
+            specific.append(t)
     tags, seen = [], set()
-    for t in [tag(x) for x in extra] + [f"F1{season}" if b == "SEASON" else b for b in BASE_TAGS]:
-        if t and t.lower() not in seen:
+    for t in ["F1"] + specific[:2] + ["F1Stats", f"F1{season}"]:
+        if t.lower() not in seen:
             seen.add(t.lower())
             tags.append(t)
-    return tags[:cfg["hashtags_per_post"]]
+    return tags[:min(5, cfg.get("hashtags_per_post", 5))]
 
 
 def pick(rng, options):
@@ -250,6 +262,27 @@ def result_update(snap, rng):
     return headline, sub, "\n".join(lines), [lr["race"].replace(" ", ""), "OfficialResult", "F1Stewards"]
 
 
+def seo_title(snap, ptype, metric, otd, headline):
+    """First caption line = the words people type into Instagram search (it reads captions first)."""
+    s = snap["season"]
+    lr, nx = snap.get("last_race") or {}, snap.get("next_race") or {}
+    q, sp = snap.get("latest_qualifying") or {}, snap.get("latest_sprint") or {}
+    win = lambda rows: rows[0]["name"] if rows else ""
+    parts = {
+        "race_result": [f"F1 {lr.get('race', '')} {s}", "Race results", f"{win(lr.get('results', []))} wins"],
+        "result_update": [f"F1 {lr.get('race', '')} {s}", "Updated official results"],
+        "qualifying_result": [f"F1 {q.get('race', '')} {s}", "Qualifying results", f"{win(q.get('results', []))} on pole"],
+        "sprint_result": [f"F1 {sp.get('race', '')} {s}", "Sprint results", f"{win(sp.get('results', []))} wins"],
+        "race_preview": [f"F1 {nx.get('race', '')} {nx.get('season', s)}", "Race weekend schedule (IST)", "Past winners"],
+        "driver_standings": [f"F1 {s} drivers' championship standings", f"After round {snap['round']}"],
+        "constructor_standings": [f"F1 {s} constructors' championship standings", f"After round {snap['round']}"],
+        "head_to_head": [f"F1 {s} teammate battles", "Qualifying head-to-head stats"],
+        "stat_spotlight": [f"F1 {s} stats", f"Most {METRIC_LABELS.get(metric or 'wins', 'wins').lower()}"],
+        "on_this_day": ["F1 history", f"{otd['season']} {otd['race']}" if otd else "", "On this day"],
+    }.get(ptype, [f"F1 {s}", headline])
+    return " · ".join(p for p in parts if p.strip())
+
+
 SHARE_LINES = {
     "result_update": ["Send this to whoever posted the old result", "Send this to your F1 group chat"],
     "race_result": ["Send this to the friend who called this result", "Send this to your F1 group chat"],
@@ -330,7 +363,7 @@ def write(cfg, snap, history, types, metrics, otd=None):
         share = share.format(d=surname(q["results"][0]["name"])) if q else "Send this to your F1 group chat"
     lines = c.rstrip().split("\n")
     question = lines[-1].replace(" 👇", "").strip()
-    c = "\n".join(lines + ["", f"📩 {share}."])
+    c = "\n".join([seo_title(snap, ptype, metric, extra.get("_otd"), h), ""] + lines + ["", f"📩 {share}."])
     return {"post_type": ptype, "metric": metric, "headline": h, "subline": s, "caption": c,
             "hashtags": hashtags(cfg, t, snap["season"]), "share_line": share, "question": question,
             "reel_hook": REEL_HOOKS.get(ptype, "F1 in numbers"), **extra}

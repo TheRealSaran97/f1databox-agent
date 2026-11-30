@@ -314,10 +314,14 @@ class Instagram:
                            children=",".join(children), caption=caption)["id"]
         return self.publish(parent)
 
-    def reel(self, video_path, caption, cover_url=None):
+    def reel(self, video_path, caption, cover_url=None, audio_name=None):
         params = dict(media_type="REELS", upload_type="resumable", caption=caption, share_to_feed="true")
         if cover_url:
             params["cover_url"] = cover_url
+        if audio_name:
+            params["audio_name"] = audio_name[:60]  # names our original sound (shown on the Reel)
+        if self.cfg.get("trial_reels"):
+            params["trial_params"] = json.dumps({"graduation_strategy": "SS_PERFORMANCE"})
         made = self.call("POST", f"{self.uid}/media", **params)
         container = made["id"]
         upload_uri = made.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{self.cfg['graph_api_version']}/{container}"
@@ -541,7 +545,7 @@ def main():
             post = None
     if not post:
         post = writer.write(cfg, snap, history, types, unused_metrics(history), otd)
-    tags = " ".join("#" + t.lstrip("#").replace(" ", "") for t in post["hashtags"][:30])
+    tags = " ".join("#" + t.lstrip("#").replace(" ", "") for t in post["hashtags"][:min(5, cfg.get("hashtags_per_post", 5))])
     caption = (post["caption"].strip() + "\n.\n.\n" + tags)[:2200]
     fmt = cfg.get("formats", {}).get(post["post_type"], "image")
     log(f"Decided: {post['post_type']} {post.get('metric') or ''} as {fmt} | {post['headline']}")
@@ -573,7 +577,9 @@ def main():
                 if args.dry_run:
                     break
                 cover_url = host_files(cfg, [POSTS / f"{stem}-cover.jpg"])[0]
-                media_id, link = ig.reel(video, caption, cover_url)
+                audio_label = {"race": "Lights Out", "v10": "V10 Scream", "hype": "Full Throttle", "tense": "Final Lap",
+                               "epic": "Grand Prix", "chill": "Cool Down Lap"}.get(track_name or "", "Original")
+                media_id, link = ig.reel(video, caption, cover_url, audio_name=f"F1 Databox - {audio_label}")
             elif f == "carousel":
                 slides = design.carousel(cfg, snap, post, POSTS, stem)
                 log(f"Carousel rendered: {len(slides)} slides")

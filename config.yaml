@@ -2,10 +2,14 @@
 handle: "@f1.databox"
 account_description: "a Formula 1 data page. Every post is a clean, stat-driven graphic that tells one story from the numbers: results, title fights, teammate battles, streaks."
 voice: "sharp, confident, data-nerd energy. Short lines. Lets numbers do the talking. Light banter, never toxic toward drivers or fans."
-hashtags_per_post: 15
+hashtags_per_post: 5         # Instagram's hard limit since Dec 2025 (more = suppressed reach)
 
 # ---- Look ----
 theme: cyan                # classic (black/red) | cyan | lime | amber
+
+# Trial Reels: show new Reels to non-followers first; Instagram shares them with followers
+# automatically if they perform well (SS_PERFORMANCE). May require account eligibility.
+trial_reels: false
 
 # ---- When to post ----
 daily_post_hour: 19        # one regular post per day, at/after this hour (display_timezone)
