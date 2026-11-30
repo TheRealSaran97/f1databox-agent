@@ -52,6 +52,6 @@ jobs:
       - name: Save history
         if: always()
         run: |
-          git add -A posts history.json state.json || true
+          for p in posts history.json state.json; do [ -e "$p" ] && git add -A "$p"; done; true
           git commit -m "Post log $(date -u +%F)" || echo "nothing to commit"
           git push || true
