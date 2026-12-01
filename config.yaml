@@ -17,6 +17,21 @@ max_posts_per_day: 4       # safety cap (results + daily)
 keep_media_days: 30        # rendered images/videos older than this are deleted from the repo (captions/history kept)
 # Results (qualifying, sprint, race) are posted as soon as the data is published, any time of day.
 
+# ---- Daily F1 news (between race weekends) ----
+# Reads the F1 feeds once a day and posts the strongest verified story as a "News + Numbers" carousel:
+# the headline quoted with credit, plus the driver's/team's career and season numbers.
+news:
+  enabled: true
+  post_hour: 13              # news post at/after this hour (display_timezone)
+  min_sources: 2             # outlets that must report it (Formula1.com alone is enough)
+  lookback_hours: 36
+  feeds:
+    Formula1.com: https://www.formula1.com/en/latest/all.xml
+    Autosport: https://www.autosport.com/rss/f1/news/
+    Motorsport.com: https://www.motorsport.com/rss/f1/news/
+    The Race: https://www.the-race.com/category/formula-1/feed/
+    ESPN: https://www.espn.com/espn/rss/f1/news
+
 # ---- Format per post type: reel | carousel | image ----
 # Reels reach the most new people; carousels get the most saves and engagement.
 # If a Reel or carousel fails for any reason, the agent falls back to a single image.
@@ -31,6 +46,7 @@ formats:
   head_to_head: carousel
   stat_spotlight: reel
   on_this_day: image
+  news: carousel
 
 # ---- Music for Reels and YouTube Shorts ----
 # All tracks in audio/ are original compositions made by tools/make_music.py: royalty-free, safe from
@@ -58,6 +74,7 @@ music:
     head_to_head:          [tense, hype, v10]
     stat_spotlight:        [hype, race, chill]
     on_this_day:           [epic, chill]
+    news:                  [tense, epic]
   default: random            # for anything not listed above
 
 # ---- YouTube Shorts (semi-automatic) ----

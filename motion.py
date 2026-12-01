@@ -123,6 +123,14 @@ def rows_for(cfg, snap, post):
             for w in hist["recent_winners"][:3]:
                 f, l = _split(w["name"])
                 rows.append(dict(pos=w["season"], colour=team(w["team_id"]), first=f, last=l, sub=w["team"], value=""))
+    elif pt == "news":
+        st = post["_story"]
+        f, l = _split(st["name"])
+        hero = dict(text=str(st["career"]["wins"]), label="Career wins")
+        for label, value in st["career_tiles"] + st["season_tiles"]:
+            if label.lower() == "career wins":
+                continue
+            rows.append(dict(pos="", colour=team(st.get("team_id") or ""), first="", last=label, sub="", value=str(value)))
     elif pt == "on_this_day":
         ev = post["_otd"]
         hero = dict(text=ev["season"], label=f"{ev['race']}  ·  {ev['circuit']}")

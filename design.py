@@ -341,13 +341,41 @@ def on_this_day(card, snap, post):
         y += h
 
 
+def _tiles(card, tiles, cols=2):
+    """Grid of big-number stat tiles: [(label, value)]."""
+    d = card.d
+    rows = (len(tiles) + cols - 1) // cols
+    gap = 22
+    tw = (W - 2 * M - gap * (cols - 1)) // cols
+    th = min(250, (card.bottom - card.top - gap * (rows - 1)) // max(rows, 1))
+    for i, (label, value) in enumerate(tiles):
+        x = M + (i % cols) * (tw + gap)
+        y = card.top + (i // cols) * (th + gap)
+        card.blocks.append((y, y + th))
+        d.rounded_rectangle([x, y, x + tw, y + th], radius=18, fill=PANEL)
+        d.rectangle([x, y + 18, x + 8, y + th - 18], fill=RED)
+        vf = card.fit_text(str(value), lambda s: anton(s), tw - 60, int(th * 0.52), 40)
+        d.text((x + 34, y + th * 0.42), str(value), font=vf, fill=WHITE, anchor="lm")
+        d.text((x + 34, y + th * 0.8), label.upper(), font=mont(max(18, int(th * 0.1)), 800), fill=GREY, anchor="lm")
+
+
+def news(card, snap, post):
+    _tiles(card, post["_story"]["career_tiles"])
+
+
+def news_season(card, snap, post):
+    _tiles(card, post["_story"]["season_tiles"])
+
+
 RENDERERS = {
+    "news": news, "news_season": news_season,
     "race_result": race_result, "result_update": race_result, "sprint_result": sprint_result, "qualifying_result": qualifying_result,
     "driver_standings": driver_standings, "constructor_standings": constructor_standings,
     "stat_spotlight": stat_spotlight, "head_to_head": head_to_head, "race_preview": race_preview,
     "on_this_day": on_this_day,
 }
 KICKERS = {
+    "news": "F1 news  ·  by the numbers", "news_season": "F1 news  ·  this season",
     "race_result": "Race result", "result_update": "Updated result", "sprint_result": "Sprint result", "qualifying_result": "Qualifying result",
     "driver_standings": "Drivers' championship", "constructor_standings": "Constructors' championship",
     "stat_spotlight": "Stat spotlight", "head_to_head": "Teammate quali head-to-head", "race_preview": "Race week",
@@ -360,6 +388,8 @@ def _n(v):
 
 
 def _kicker(snap, ptype, post):
+    if ptype == "news":
+        return "F1 news  ·  " + ", ".join(post["_story"]["sources"][:3])
     if ptype == "race_result":
         return f"{snap['last_race']['race']}  ·  result"
     if ptype == "result_update":
@@ -413,20 +443,26 @@ def cover_slide(cfg, snap, post, path):
     """Slide 1: a big, bold hook that makes people swipe."""
     img, d = _base(cfg)
     kicker = _kicker(snap, post["post_type"], post).upper()
-    d.text((M, 330), Card.spaced(kicker)[:70], font=mont(28, 800), fill=RED)
+    head_text = post.get("cover_headline") or post["headline"]
+    sub_text = post.get("cover_subline") or post["subline"]
+    ks = Card.spaced(kicker)
+    kf = 28
+    while kf > 16 and d.textlength(ks, font=mont(kf, 800)) > W - 2 * M:
+        kf -= 1
+    d.text((M, 330), ks, font=mont(kf, 800), fill=RED)
     size = 190
     while size > 90:
-        lines = _wrap(d, post["headline"].upper(), anton(size), W - 2 * M)
-        if len(lines) <= 3:
+        lines = _wrap(d, head_text.upper(), anton(size), W - 2 * M)
+        if len(lines) <= 4:
             break
         size -= 10
     y = 390
-    for ln in lines[:3]:
+    for ln in lines[:4]:
         d.text((M, y), ln, font=anton(size), fill=WHITE)
         bottom = d.textbbox((M, y), ln, font=anton(size))[3]
         y += int(size * 1.08)
     y = bottom + 36
-    for ln in _wrap(d, post["subline"], mont(38, 500), W - 2 * M)[:3]:
+    for ln in _wrap(d, sub_text, mont(38, 500), W - 2 * M)[:3]:
         d.text((M, y), ln, font=mont(38, 500), fill=GREY)
         y += 52
     d.rounded_rectangle([W - M - 260, H - 170, W - M, H - 100], radius=35, fill=RED)
@@ -456,6 +492,7 @@ def cta_slide(cfg, snap, post, path):
 EXTRA_SLIDES = {  # extra data slides added to carousels, per post type
     "race_result": [("driver_standings", "The title picture now", "Drivers' standings after this race")],
     "result_update": [],
+    "news": [("news_season", "This season", "2026 so far")],
     "sprint_result": [("driver_standings", "The title picture now", "Drivers' standings after the sprint")],
     "race_preview": [("driver_standings", "The title fight so far", "Drivers' standings coming into this weekend")],
     "driver_standings": [("constructor_standings", "And the teams?", "Constructors' standings")],

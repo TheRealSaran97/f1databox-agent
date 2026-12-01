@@ -279,11 +279,35 @@ def seo_title(snap, ptype, metric, otd, headline):
         "head_to_head": [f"F1 {s} teammate battles", "Qualifying head-to-head stats"],
         "stat_spotlight": [f"F1 {s} stats", f"Most {METRIC_LABELS.get(metric or 'wins', 'wins').lower()}"],
         "on_this_day": ["F1 history", f"{otd['season']} {otd['race']}" if otd else "", "On this day"],
+        "news": ["F1 news", headline.replace(" by the numbers", "").replace(": the numbers", ""), "Career stats"],
     }.get(ptype, [f"F1 {s}", headline])
     return " · ".join(p for p in parts if p.strip())
 
 
+def news(snap, rng, st):
+    """'News + Numbers': quote the headline (credited), then add our own numbers."""
+    c = st["career"]
+    name = st["name"]
+    q = st["quote"]
+    src = ", ".join(st["sources"][:3])
+    headline = pick(rng, [f"{name} by the numbers", f"{name}: the numbers"])
+    sub = f"Career {c['first_season']}–{snap['season']}  ·  {c['starts']} starts  ·  data, not hot takes"
+    titles = f"{len(c['titles'])} ({', '.join(c['titles'][-3:])}{'…' if len(c['titles']) > 3 else ''})" if c["titles"] else "0"
+    lines = [f"📰 “{q}”", f"Reported by {src}.", "",
+             f"📊 {name} by the numbers:",
+             f"• Starts: {c['starts']} (since {c['first_season']})",
+             f"• Wins: {c['wins']}  ·  Podiums: {c['podiums']}",
+             f"• Starts from pole: {c['poles']}",
+             f"• Championships: {titles}"]
+    if st.get("season_line"):
+        lines += ["", f"📅 {snap['season']} so far: {st['season_line']}"]
+    lines += ["", "What's your take on this story? 👇"]
+    tag = name.split()[-1] if st["kind"] == "driver" else name
+    return headline, sub, "\n".join(lines), [tag, "F1News"]
+
+
 SHARE_LINES = {
+    "news": ["Send this to the friend who needs to hear this", "Send this to your F1 group chat"],
     "result_update": ["Send this to whoever posted the old result", "Send this to your F1 group chat"],
     "race_result": ["Send this to the friend who called this result", "Send this to your F1 group chat"],
     "qualifying_result": ["Send this to the friend who said {d} had no chance", "Send this to your F1 group chat"],
@@ -296,7 +320,7 @@ SHARE_LINES = {
     "on_this_day": ["Send this to someone who remembers it", "Send this to your F1 group chat"],
 }
 REEL_HOOKS = {
-    "race_result": "Full result in 10 seconds", "qualifying_result": "The grid is set",
+    "race_result": "Full result in 10 seconds", "news": "The story in numbers", "qualifying_result": "The grid is set",
     "stat_spotlight": "Wait for the top", "constructor_standings": "Team battle, by the numbers",
     "driver_standings": "The title fight, by the numbers", "sprint_result": "Sprint result",
     "race_preview": "Race week", "head_to_head": "Teammate wars", "on_this_day": "F1 history",
@@ -334,7 +358,7 @@ def stat_spotlight(snap, rng, metric):
 
 
 # --------------------------------------------------------------------------- entry point
-def write(cfg, snap, history, types, metrics, otd=None):
+def write(cfg, snap, history, types, metrics, otd=None, story=None):
     rng = random.Random(snap["today"] + str(len(history)))
     last_used = {t: -1 for t in types}
     for i, h in enumerate(history):
@@ -350,6 +374,11 @@ def write(cfg, snap, history, types, metrics, otd=None):
         usable = [m for m in metrics if m == "avg_finish" or max(r[m] for r in snap["season_stats"]) > 0]
         metric = max(usable or metrics, key=lambda m: abs(lead(m)) + rng.random())
         h, s, c, t = stat_spotlight(snap, rng, metric)
+    elif ptype == "news":
+        extra["_story"] = story
+        h, s, c, t = news(snap, rng, story)
+        extra["cover_headline"] = f"“{story['quote']}”"
+        extra["cover_subline"] = f"Reported by {', '.join(story['sources'][:3])}  ·  swipe for the numbers"
     elif ptype == "on_this_day":
         ev = rng.choice(otd)
         extra["_otd"] = ev

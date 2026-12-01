@@ -76,6 +76,18 @@ python agent.py --dry-run     # writes posts/<date>.jpg and prints the caption
 - **Failures:** GitHub emails you when a workflow fails.
 
 
+## Daily F1 news (between race weekends)
+Once a day (from 1 PM IST) on non-race-weekend days, the agent reads the F1 feeds (Formula1.com, Autosport,
+Motorsport.com, The Race, ESPN), groups articles about the same story, and posts the strongest **verified**
+one as a **"News + Numbers"** carousel: the headline quoted with credit to its sources, then the driver's or
+team's career and season numbers.
+- **Verified only:** at least 2 outlets, or Formula1.com. Rumour wording ("linked", "reportedly", "could",
+  "in talks"…) and other series (F2, WEC, IndyCar…) are skipped.
+- **Original:** only the headline is quoted. Article text and photos are never copied, and the numbers are
+  our own, from the data.
+- **No repeats:** stories already covered in the last 7 days are skipped.
+- Settings are under `news:` in `config.yaml`. Set `enabled: false` to turn it off.
+
 ## Reliability and monitoring
 - **No double posts:** before posting, the agent checks your recent Instagram posts and skips anything already there.
 - **No wrong numbers:** result posts wait until the classification looks complete (enough drivers, positions 1–10 and a time for P1).

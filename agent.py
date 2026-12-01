@@ -23,6 +23,7 @@ import yaml
 import design
 import f1data
 import health
+import news
 import writer
 
 ROOT = Path(__file__).parent
@@ -292,12 +293,12 @@ class Instagram:
 
     def already_posted(self, caption, hours=72):
         """Look at our recent Instagram posts; return the one that already carries this caption."""
-        first = caption.strip().split("\n")[0][:90]
+        key = [ln.strip()[:90] for ln in caption.strip().split("\n") if ln.strip()][:3]
         data = self.call("GET", f"{self.uid}/media", fields="caption,timestamp,permalink", limit=15).get("data", [])
         cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)
         for m in data:
             ts = dt.datetime.strptime(m["timestamp"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc)
-            if ts >= cutoff and first and first in (m.get("caption") or ""):
+            if ts >= cutoff and key and all(k in (m.get("caption") or "") for k in key):
                 return m
         return None
 
@@ -431,6 +432,67 @@ def diagnose(cfg):
 
 
 # --------------------------------------------------------------------------- MAIN
+def news_due(cfg, snap, history, now, force=False):
+    """One news post a day, between race weekends (not when the next race is 2 days or less away)."""
+    n = cfg.get("news") or {}
+    if not n.get("enabled"):
+        return False, "news posts are off"
+    today = now.date().isoformat()
+    if any(h["date"] == today and h.get("post_type") == "news" for h in history):
+        return False, "today's news post is done"
+    if not force and now.hour < n.get("post_hour", 13):
+        return False, f"news post waits for {n.get('post_hour', 13)}:00"
+    nx = snap.get("next_race")
+    if nx and nx["days_to_race"] <= 2:
+        return False, "race weekend: results take priority"
+    if snap.get("days_since_last_race") == 0:
+        return False, "race day"
+    return True, ""
+
+
+def find_story(cfg, snap, history):
+    """Fetch the feeds, pick a verified story about a current driver/team, add our numbers."""
+    n = cfg.get("news") or {}
+    items, failed = news.fetch(n.get("feeds") or None, hours=n.get("lookback_hours", 36))
+    if failed:
+        log(f"News feeds unavailable this run: {', '.join(failed)}")
+    drivers = [r for r in snap["season_stats"] if r.get("driver_id")]
+    teams = snap["constructor_standings"]
+    cands = news.stories(items, drivers, teams)
+    log(f"News: {len(items)} headlines, {len(cands)} candidate stories")
+    st = news.pick(cands, history, n.get("min_sources", 2))
+    if not st:
+        return None
+    kind, ent = st["subject"]
+    season, done = snap["season"], snap.get("rounds_remaining", 1) == 0
+    if kind == "driver":
+        row = next(r for r in drivers if r["driver_id"] == ent)
+        car = f1data.driver_career(ent, season, done)
+        stand = next((s for s in snap["driver_standings"] if s["name"] == row["name"]), None)
+        st.update(name=row["name"], team_id=row["team_id"])
+        season_tiles = [("Championship", f"P{stand['pos']}" if stand else "-"),
+                        ("Points", design._n(stand["points"]) if stand else "-"),
+                        ("Wins", row["wins"]), ("Podiums", row["podiums"]), ("Poles", row["poles"]),
+                        ("Avg finish", row["avg_finish"])]
+        st["season_line"] = (f"P{stand['pos']} in the championship with {design._n(stand['points'])} points, "
+                             f"{row['wins']} wins and {row['podiums']} podiums" if stand else "")
+    else:
+        row = next(t for t in teams if t["team_id"] == ent)
+        car = f1data.constructor_career(ent, season, done)
+        st.update(name=row["team"], team_id=ent)
+        season_tiles = [("Championship", f"P{row['pos']}"), ("Points", design._n(row["points"])),
+                        ("Wins", row["wins"]), ("Gap to leader", design._n(row.get("gap_to_leader", 0)))]
+        st["season_line"] = f"P{row['pos']} in the constructors' championship with {design._n(row['points'])} points"
+    st["kind"] = kind
+    st["career"] = car
+    st["quote"] = news.quote(st["title"])
+    st["career_tiles"] = [("Career starts", car["starts"]), ("Career wins", car["wins"]),
+                          ("Podiums", car["podiums"]), ("Starts from pole", car["poles"]),
+                          ("Championships", len(car["titles"])), ("Seasons", car["seasons"])]
+    st["season_tiles"] = season_tiles
+    return st
+
+
 def history_entry(snap, post, now, kind, fmt, media_id, link):
     pt = post["post_type"]
     round_for = {"race_result": (snap["last_race"] or {}).get("round"),
@@ -443,6 +505,9 @@ def history_entry(snap, post, now, kind, fmt, media_id, link):
              "format": fmt, "metric": post.get("metric"), "season": season_for,
              "round": round_for.get(pt, snap["round"]), "headline": post["headline"],
              "music": post.get("_music"), "media_id": media_id, "permalink": link}
+    if pt == "news" and post.get("_story"):
+        entry.update(story_title=post["_story"]["title"], story_tokens=post["_story"]["tokens"],
+                     sources=post["_story"]["sources"])
     if pt in ("race_result", "result_update") and snap.get("last_race"):
         entry["fingerprint"] = fingerprint(snap["last_race"]["results"])
     return entry
@@ -519,6 +584,20 @@ def main():
             health.close_issue("⚠️ F1 data feed unavailable", "Data feed is back ✅")
     maintenance(cfg, history, state, state_file, snap, now, args)
     types, reason, kind = plan(cfg, snap, history, now, args.force)
+    story = None
+    if kind != "event":
+        due, why = news_due(cfg, snap, history, now, args.force)
+        if due:
+            try:
+                story = find_story(cfg, snap, history)
+            except Exception as e:  # noqa: BLE001 - news is a bonus; never block the daily post
+                log(f"News lookup failed: {e}")
+            if story:
+                types, reason, kind = ["news"], f"verified story: {story['title']} ({', '.join(story['sources'])})", "news"
+            else:
+                log("No verified F1 story to post right now")
+        elif why:
+            log(why)
     log(f"Season {snap['season']} round {snap['round']} | {reason} | options: {types}")
     if not types:
         return
@@ -544,7 +623,7 @@ def main():
             log(f"Claude writer failed ({e}); using the free built-in writer instead")
             post = None
     if not post:
-        post = writer.write(cfg, snap, history, types, unused_metrics(history), otd)
+        post = writer.write(cfg, snap, history, types, unused_metrics(history), otd, story)
     tags = " ".join("#" + t.lstrip("#").replace(" ", "") for t in post["hashtags"][:min(5, cfg.get("hashtags_per_post", 5))])
     caption = (post["caption"].strip() + "\n.\n.\n" + tags)[:2200]
     fmt = cfg.get("formats", {}).get(post["post_type"], "image")

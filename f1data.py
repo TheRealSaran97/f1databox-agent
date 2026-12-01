@@ -305,3 +305,41 @@ def on_this_day(today):
                         "country": r["Circuit"]["Location"]["country"], "years_ago": today.year - int(r["season"]),
                         "podium": _classification(res[0]["Results"][:3])})
     return out
+
+
+# --------------------------------------------------------------------------- career numbers (news posts)
+def _total(path):
+    return int(_get(path, limit=1)["total"])
+
+
+def _titles(path, current_season, season_done):
+    lists = _get(path)["StandingsTable"]["StandingsLists"]
+    return [l["season"] for l in lists if season_done or int(l["season"]) < current_season]
+
+
+def driver_career(driver_id, current_season, season_done=False):
+    wins = _total(f"drivers/{driver_id}/results/1")
+    seasons = _get(f"drivers/{driver_id}/seasons", limit=1)
+    return {
+        "starts": _total(f"drivers/{driver_id}/results"),
+        "wins": wins,
+        "podiums": wins + _total(f"drivers/{driver_id}/results/2") + _total(f"drivers/{driver_id}/results/3"),
+        "poles": _total(f"drivers/{driver_id}/grid/1/results"),
+        "titles": _titles(f"drivers/{driver_id}/driverStandings/1", current_season, season_done),
+        "first_season": seasons["SeasonTable"]["Seasons"][0]["season"] if seasons["SeasonTable"]["Seasons"] else "",
+        "seasons": int(seasons["total"]),
+    }
+
+
+def constructor_career(team_id, current_season, season_done=False):
+    wins = _total(f"constructors/{team_id}/results/1")
+    seasons = _get(f"constructors/{team_id}/seasons", limit=1)
+    return {
+        "starts": _total(f"constructors/{team_id}/races"),
+        "wins": wins,
+        "podiums": wins + _total(f"constructors/{team_id}/results/2") + _total(f"constructors/{team_id}/results/3"),
+        "poles": _total(f"constructors/{team_id}/grid/1/results"),
+        "titles": _titles(f"constructors/{team_id}/constructorStandings/1", current_season, season_done),
+        "first_season": seasons["SeasonTable"]["Seasons"][0]["season"] if seasons["SeasonTable"]["Seasons"] else "",
+        "seasons": int(seasons["total"]),
+    }
