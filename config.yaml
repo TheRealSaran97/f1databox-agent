@@ -12,7 +12,7 @@ theme: cyan                # classic (black/red) | cyan | lime | amber
 trial_reels: false
 
 # ---- When to post ----
-daily_post_hour: 19        # one regular post per day, at/after this hour (display_timezone)
+daily_post_hour: 20        # one regular post per day, at/after this hour (display_timezone)
 max_posts_per_day: 4       # safety cap (results + daily)
 keep_media_days: 30        # rendered images/videos older than this are deleted from the repo (captions/history kept)
 # Results (qualifying, sprint, race) are posted as soon as the data is published, any time of day.
