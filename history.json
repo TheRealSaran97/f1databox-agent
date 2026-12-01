@@ -48,5 +48,19 @@
       "LAW",
       "BOR"
     ]
+  },
+  {
+    "date": "2026-12-01",
+    "time": "12:32",
+    "kind": "daily",
+    "post_type": "driver_standings",
+    "format": "carousel",
+    "metric": null,
+    "season": 2026,
+    "round": 22,
+    "headline": "Antonelli leads by 111",
+    "music": null,
+    "media_id": "18041725661899836",
+    "permalink": "https://www.instagram.com/p/DgZZl9jjzze/"
   }
 ]
