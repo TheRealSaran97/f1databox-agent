@@ -127,10 +127,14 @@ def rows_for(cfg, snap, post):
         st = post["_story"]
         f, l = _split(st["name"])
         hero = dict(text=str(st["career"]["wins"]), label="Career wins")
-        for label, value in st["career_tiles"] + st["season_tiles"]:
-            if label.lower() == "career wins":
-                continue
-            rows.append(dict(pos="", colour=team(st.get("team_id") or ""), first="", last=label, sub="", value=str(value)))
+        col = team(st.get("team_id") or "")
+        rows.append(dict(section="Career"))
+        for label, value in [t for t in st["career_tiles"] if t[0].lower() not in ("career wins", "seasons")]:
+            if True:
+                rows.append(dict(pos="", colour=col, first="", last=label.replace("Career ", ""), sub="", value=str(value)))
+        rows.append(dict(section=f"{snap['season']} so far"))
+        for label, value in st["season_tiles"][:4]:
+            rows.append(dict(pos="", colour=col, first="", last=label, sub="", value=str(value)))
     elif pt == "on_this_day":
         ev = post["_otd"]
         hero = dict(text=ev["season"], label=f"{ev['race']}  ·  {ev['circuit']}")
@@ -241,6 +245,8 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=10.5)
     probe = ImageDraw.Draw(bg)
     kicker = design._kicker(snap, post["post_type"], post).upper()
     head = post["headline"].upper()
+    hook_head = (post.get("cover_headline") or post["headline"]).upper()   # news: the quoted headline
+    hook_sub = (post.get("cover_subline") or post["subline"]).replace("swipe for the numbers", "here are the numbers")
     share = post.get("share_line", "Send this to your F1 group chat")
 
     # --- hook layer: big centred headline
@@ -248,8 +254,8 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=10.5)
     hd = ImageDraw.Draw(hook)
     size = 170
     while size > 90:
-        hl = _wrap(hd, head, anton(size), X1 - X0 + 60)
-        if len(hl) <= 3:
+        hl = _wrap(hd, hook_head, anton(size), X1 - X0 + 60)
+        if len(hl) <= 4:
             break
         size -= 8
     block_h = len(hl) * int(size * 1.05)
@@ -261,7 +267,7 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=10.5)
         bottom = hd.textbbox((X0, y), ln, font=anton(size))[3]
         y += int(size * 1.05)
     y = bottom + 30
-    for ln in _wrap(hd, post["subline"], mont(40, 500), X1 - X0)[:2]:
+    for ln in _wrap(hd, hook_sub, mont(40, 500), X1 - X0)[:2]:
         hd.text((X0, y), ln, font=mont(40, 500), fill=(200, 204, 214))
         y += 54
 
@@ -307,7 +313,7 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=10.5)
         y_cursor += hero_h
     avail = BOTTOM - y_cursor
     n = max(len(rows), 1)
-    row_h = int(min(124, max(72, avail / n)))
+    row_h = int(min(124, max(64, avail / n)))
     while row_h * n > avail and n > 3:  # too many rows for the safe zone: drop the tail
         rows = rows[:-1]
         n = len(rows)

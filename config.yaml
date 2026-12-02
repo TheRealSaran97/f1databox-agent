@@ -35,18 +35,18 @@ news:
 # ---- Format per post type: reel | carousel | image ----
 # Reels reach the most new people; carousels get the most saves and engagement.
 # If a Reel or carousel fails for any reason, the agent falls back to a single image.
-formats:
+formats:                     # Reels only (best reach). Each falls back to carousel -> image if a Reel fails.
   race_result: reel
-  result_update: image
+  result_update: reel
   qualifying_result: reel
-  sprint_result: carousel
-  race_preview: carousel
-  driver_standings: carousel
+  sprint_result: reel
+  race_preview: reel
+  driver_standings: reel
   constructor_standings: reel
-  head_to_head: carousel
+  head_to_head: reel
   stat_spotlight: reel
-  on_this_day: image
-  news: carousel
+  on_this_day: reel
+  news: reel
 
 # ---- Music for Reels and YouTube Shorts ----
 # All tracks in audio/ are original compositions made by tools/make_music.py: royalty-free, safe from
@@ -65,7 +65,7 @@ music:
   # Put a single name to always use one track, or "random" to pick from all tracks.
   by_post_type:
     race_result:           [race, v10, hype]
-    result_update:         [tense]
+    result_update:         [tense, race]
     qualifying_result:     [race, v10, tense]
     sprint_result:         [hype, race, v10]
     race_preview:          [epic, race, tense]
