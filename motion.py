@@ -238,7 +238,7 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=10.5)
     beat = 60 / bpm
     hook_end = max(1.3, min(drop, 2.8))
     stagger = beat / 2 if len(rows) > 6 else beat
-    outro_start = seconds - 1.9
+    outro_start = seconds - 3.2   # follow banner shows while people are still watching
 
     bg = _bg()
     lines = _speed_lines()
@@ -326,7 +326,8 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, seconds=10.5)
     od.rounded_rectangle([0, 0, row_w, 180], radius=28, fill=(12, 14, 20, 255))
     od.rounded_rectangle([0, 0, 14, 180], radius=7, fill=design.RED)
     od.text((40, 36), "FOLLOW  " + cfg["handle"], font=mont(40, 800), fill=design.RED)
-    for j, ln in enumerate(_wrap(od, share, mont(30, 600), row_w - 80)[:2]):
+    teaser = post.get("teaser") or share
+    for j, ln in enumerate(_wrap(od, teaser, mont(30, 600), row_w - 80)[:2]):
         od.text((40, 96 + j * 40), ln, font=mont(30, 600), fill=WHITE)
 
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RW}x{RH}",

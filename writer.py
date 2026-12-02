@@ -306,6 +306,33 @@ def news(snap, rng, st):
     return headline, sub, "\n".join(lines), [tag, "F1News"]
 
 
+def next_teaser(snap, ptype):
+    """What's coming next on the page: the reason to follow, based on the race calendar."""
+    import datetime as _dt
+    nx = snap.get("next_race")
+    if not nx:
+        return "More F1 numbers every day"
+    race = short_race(nx["race"])
+    d = nx["days_to_race"]
+    now = _dt.datetime.now(_dt.timezone.utc)
+    upcoming = []
+    for label, iso in nx.get("sessions", {}).items():
+        try:
+            when = _dt.datetime.fromisoformat(iso.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if when > now and label in ("Qualifying", "Sprint", "Race"):
+            upcoming.append((when, label))
+    if d <= 2 and upcoming:
+        label = min(upcoming)[1]
+        return f"Next: {race} {label.lower()} result, minutes after the flag"
+    if d <= 4 and ptype != "race_preview":
+        return f"Next: {race} race-week preview"
+    if ptype == "race_preview":
+        return f"All weekend: {race} results the moment they're out"
+    return "Tomorrow: more F1 news and numbers"
+
+
 SHARE_LINES = {
     "news": ["Send this to the friend who needs to hear this", "Send this to your F1 group chat"],
     "result_update": ["Send this to whoever posted the old result", "Send this to your F1 group chat"],
@@ -392,7 +419,9 @@ def write(cfg, snap, history, types, metrics, otd=None, story=None):
         share = share.format(d=surname(q["results"][0]["name"])) if q else "Send this to your F1 group chat"
     lines = c.rstrip().split("\n")
     question = lines[-1].replace(" 👇", "").strip()
-    c = "\n".join([seo_title(snap, ptype, metric, extra.get("_otd"), h), ""] + lines + ["", f"📩 {share}."])
+    teaser = next_teaser(snap, ptype)
+    c = "\n".join([seo_title(snap, ptype, metric, extra.get("_otd"), h), ""] + lines +
+                  ["", f"🔔 Follow {cfg['handle']} · {teaser}.", f"📩 {share}."])
     return {"post_type": ptype, "metric": metric, "headline": h, "subline": s, "caption": c,
             "hashtags": hashtags(cfg, t, snap["season"]), "share_line": share, "question": question,
-            "reel_hook": REEL_HOOKS.get(ptype, "F1 in numbers"), **extra}
+            "reel_hook": REEL_HOOKS.get(ptype, "F1 in numbers"), "teaser": teaser, **extra}
