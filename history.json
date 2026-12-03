@@ -76,5 +76,19 @@
     "music": "epic",
     "media_id": "17995280324861968",
     "permalink": "https://www.instagram.com/reel/DgcWERVMzAr/"
+  },
+  {
+    "date": "2026-12-03",
+    "time": "10:06",
+    "kind": "daily",
+    "post_type": "race_preview",
+    "format": "reel",
+    "metric": null,
+    "season": 2026,
+    "round": 23,
+    "headline": "Next up: Abu Dhabi GP",
+    "music": "race",
+    "media_id": "18365026108217640",
+    "permalink": "https://www.instagram.com/reel/DgeSffUBSkF/"
   }
 ]
