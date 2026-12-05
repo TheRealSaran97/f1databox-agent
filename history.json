@@ -132,5 +132,19 @@
     "music": "race",
     "media_id": "18105753215427879",
     "permalink": "https://www.instagram.com/reel/Dgku11vuqtL/"
+  },
+  {
+    "date": "2026-12-05",
+    "time": "22:39",
+    "kind": "daily",
+    "post_type": "stat_spotlight",
+    "format": "reel",
+    "metric": "fastest_laps",
+    "season": 2026,
+    "round": 22,
+    "headline": "Antonelli, fastest of all",
+    "music": "hype",
+    "media_id": "18026208635946107",
+    "permalink": "https://www.instagram.com/reel/DgkyLsqMywQ/"
   }
 ]
