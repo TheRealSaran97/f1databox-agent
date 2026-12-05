@@ -146,5 +146,19 @@
     "music": "hype",
     "media_id": "18026208635946107",
     "permalink": "https://www.instagram.com/reel/DgkyLsqMywQ/"
+  },
+  {
+    "date": "2026-12-06",
+    "time": "02:10",
+    "kind": "event",
+    "post_type": "qualifying_result",
+    "format": "reel",
+    "metric": null,
+    "season": 2026,
+    "round": 23,
+    "headline": "Abu Dhabi GP: Hadjar takes pole",
+    "music": "v10",
+    "media_id": "18103160546663236",
+    "permalink": "https://www.instagram.com/reel/DglKTBpJz21/"
   }
 ]
