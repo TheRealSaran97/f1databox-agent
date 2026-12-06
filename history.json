@@ -160,5 +160,20 @@
     "music": "v10",
     "media_id": "18103160546663236",
     "permalink": "https://www.instagram.com/reel/DglKTBpJz21/"
+  },
+  {
+    "date": "2026-12-06",
+    "time": "21:23",
+    "kind": "daily",
+    "post_type": "driver_report",
+    "format": "reel",
+    "metric": null,
+    "season": 2026,
+    "round": 23,
+    "headline": "P25: Camara's 2026",
+    "music": "race",
+    "media_id": "18116337833234469",
+    "permalink": "https://www.instagram.com/reel/DgnOYUYuUCo/",
+    "subject": "Rafael Camara"
   }
 ]
