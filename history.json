@@ -175,5 +175,31 @@
     "media_id": "18116337833234469",
     "permalink": "https://www.instagram.com/reel/DgnOYUYuUCo/",
     "subject": "Rafael Camara"
+  },
+  {
+    "date": "2026-12-07",
+    "time": "00:15",
+    "kind": "event",
+    "post_type": "race_result",
+    "format": "reel",
+    "metric": null,
+    "season": 2026,
+    "round": 23,
+    "headline": "Verstappen wins the Abu Dhabi GP",
+    "music": "hype",
+    "media_id": "17902408353394633",
+    "permalink": "https://www.instagram.com/reel/Dgnh-X4hp_t/",
+    "fingerprint": [
+      "VER",
+      "PIA",
+      "ANT",
+      "NOR",
+      "RUS",
+      "HAM",
+      "LEC",
+      "HAD",
+      "GAS",
+      "BEA"
+    ]
   }
 ]
