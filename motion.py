@@ -123,6 +123,24 @@ def rows_for(cfg, snap, post):
             for w in hist["recent_winners"][:3]:
                 f, l = _split(w["name"])
                 rows.append(dict(pos=w["season"], colour=team(w["team_id"]), first=f, last=l, sub=w["team"], value=""))
+    elif pt in ("driver_report", "team_report"):
+        col = team(post.get("_team_id") or "")
+        hero = dict(text=post["_hero"]["text"], label=post["_hero"]["label"])
+        for label, value in post["_tiles"]:
+            rows.append(dict(pos="", colour=col, first="", last=label, sub="", value=str(value)))
+    elif pt == "career_leaderboard":
+        b = post["_board"]["rows"][:8]
+        top = max(r["value"] for r in b) or 1
+        for i, r in enumerate(b):
+            f, l = _split(r["name"])
+            rows.append(dict(pos=str(i + 1), colour=team(r["team_id"]), first=f, last=l, sub=r["team"], value="",
+                             num=r["value"], suffix="", frac=r["value"] / top))
+    elif pt == "season_countdown":
+        cd = post["_countdown"]
+        hero = dict(num=cd["days"], label="Days to lights out")
+        for r in cd["races"]:
+            when = dt.date.fromisoformat(r["date"]).strftime("%d %b")
+            rows.append(dict(pos=str(r["round"]), colour=design.RED, first="", last=r["race"], sub=r["country"], value=when))
     elif pt == "news":
         st = post["_story"]
         f, l = _split(st["name"])

@@ -70,6 +70,7 @@ def season_stats(season):
             st["dnfs"] += not _finished(r["status"])
             st["fastest_laps"] += r.get("FastestLap", {}).get("rank") == "1"
             st["_finish_sum"] += pos
+            st["_best"] = min(st["_best"] or 99, pos)
             if grid > 0:
                 st["positions_gained"] += grid - pos
     for race in quali:
@@ -95,6 +96,7 @@ def season_stats(season):
                   "fastest_laps", "positions_gained"):
             row[m] = int(st[m])
         row["avg_finish"] = round(st["_finish_sum"] / st["starts"], 2)
+        row["best_finish"] = int(st["_best"]) if st["_best"] else None
         drivers.append(row)
 
     # Teammate qualifying head-to-head (pairs who both qualified in the same race)
@@ -236,6 +238,8 @@ def snapshot(today=None):
         "rounds_remaining": max(0, total_rounds - rnd),
         "season_stats": drivers,
         "teammate_quali_h2h": h2h,
+        "upcoming_races": [{"round": r["round"], "race": r["race"], "date": r["date"], "country": r["country"],
+                            "season": r["season"]} for r in upcoming[:5]],
         "latest_qualifying": weekend.get("qualifying"),
         "latest_sprint": weekend.get("sprint"),
     }
@@ -343,3 +347,22 @@ def constructor_career(team_id, current_season, season_done=False):
         "first_season": seasons["SeasonTable"]["Seasons"][0]["season"] if seasons["SeasonTable"]["Seasons"] else "",
         "seasons": int(seasons["total"]),
     }
+
+
+CAREER_METRICS = {"wins": "Career wins", "podiums": "Career podiums", "poles": "Starts from pole",
+                  "starts": "Career starts", "titles": "World titles"}
+
+
+def career_metric(driver_id, metric, current_season, season_done=True):
+    """One career number for a driver (few API calls, for the grid leaderboards)."""
+    if metric == "wins":
+        return _total(f"drivers/{driver_id}/results/1")
+    if metric == "podiums":
+        return sum(_total(f"drivers/{driver_id}/results/{p}") for p in (1, 2, 3))
+    if metric == "poles":
+        return _total(f"drivers/{driver_id}/grid/1/results")
+    if metric == "starts":
+        return _total(f"drivers/{driver_id}/results")
+    if metric == "titles":
+        return len(_titles(f"drivers/{driver_id}/driverStandings/1", current_season, season_done))
+    raise ValueError(metric)

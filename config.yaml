@@ -47,6 +47,10 @@ formats:                     # Reels only (best reach). Each falls back to carou
   stat_spotlight: reel
   on_this_day: reel
   news: reel
+  driver_report: reel
+  team_report: reel
+  career_leaderboard: reel
+  season_countdown: reel
 
 # ---- Music for Reels and YouTube Shorts ----
 # All tracks in audio/ are original compositions made by tools/make_music.py: royalty-free, safe from
@@ -75,6 +79,10 @@ music:
     stat_spotlight:        [hype, race, chill]
     on_this_day:           [epic, chill]
     news:                  [tense, epic]
+    driver_report:         [epic, hype, race]
+    team_report:           [epic, tense, hype]
+    career_leaderboard:    [epic, race, v10]
+    season_countdown:      [race, epic, v10]
   default: random            # for anything not listed above
 
 # ---- YouTube Shorts (semi-automatic) ----

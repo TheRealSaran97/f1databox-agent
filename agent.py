@@ -95,15 +95,37 @@ def plan(cfg, snap, history, now, force=False):
     if nx and 0 <= nx["days_to_race"] <= 3 and ("race_preview", int(nx["season"]), nx["round"]) not in done:
         return ["race_preview"], f"{nx['race']} is in {nx['days_to_race']} day(s)", "daily"
     rnd = snap["round"]
-    recent_types = [h["post_type"] for h in history[-3:]]
-    pool = [t for t in ("driver_standings", "constructor_standings", "head_to_head")
-            if (t, season, rnd) not in done and t not in recent_types]
-    if not snap["teammate_quali_h2h"] and "head_to_head" in pool:
-        pool.remove("head_to_head")
-    if "on_this_day" not in [h["post_type"] for h in history[-5:]]:
+    daily = [h for h in history if h.get("kind", "daily") == "daily"]
+    last_types = [h["post_type"] for h in daily[-1:]]
+    recent3 = [h["post_type"] for h in daily[-3:]]
+    offseason = snap.get("rounds_remaining", 1) == 0 or not nx or nx["days_to_race"] > 30
+    if offseason:
+        pool = []
+        if writer.report_queue(snap, history, "driver")[0]:
+            pool.append("driver_report")
+        if writer.report_queue(snap, history, "team")[0]:
+            pool.append("team_report")
+        pool.append("career_leaderboard")
+        week_ago = (now.date() - dt.timedelta(days=7)).isoformat()
+        if nx and not any(h["post_type"] == "season_countdown" and h["date"] >= week_ago for h in history):
+            pool.append("season_countdown")
+        if snap["teammate_quali_h2h"] and ("head_to_head", season, rnd) not in done:
+            pool.append("head_to_head")
         pool.append("on_this_day")
-    pool.append("stat_spotlight")
-    return pool, "regular day: pick the freshest angle", "daily"
+        if "stat_spotlight" not in recent3:
+            pool.append("stat_spotlight")
+        reason = "off-season: season review series"
+    else:
+        pool = [t for t in ("driver_standings", "constructor_standings", "head_to_head") if (t, season, rnd) not in done]
+        if not snap["teammate_quali_h2h"] and "head_to_head" in pool:
+            pool.remove("head_to_head")
+        pool.append("on_this_day")
+        if "stat_spotlight" not in recent3:
+            pool.append("stat_spotlight")
+        reason = "regular day: pick the freshest angle"
+    # variety: never repeat the previous daily post's type when there's an alternative
+    pool = [t for t in pool if t not in last_types] or pool or ["stat_spotlight"]
+    return pool, reason, "daily"
 
 
 def results_complete(rows, kind, min_rows=15):
@@ -493,6 +515,22 @@ def find_story(cfg, snap, history):
     return st
 
 
+def career_board(snap, history):
+    """All-time leaderboard of the current grid for the next metric in rotation."""
+    used = [h.get("metric") for h in history if h.get("post_type") == "career_leaderboard"]
+    metrics = list(f1data.CAREER_METRICS)
+    metric = next((m for m in metrics if m not in used[-(len(metrics) - 1):]), metrics[0])
+    done = snap.get("rounds_remaining", 1) == 0
+    rows = []
+    for r in snap["season_stats"]:
+        v = f1data.career_metric(r["driver_id"], metric, snap["season"], done)
+        rows.append({"name": r["name"], "team": r["team"], "team_id": r["team_id"], "value": v})
+    rows.sort(key=lambda r: (-r["value"], r["name"]))
+    label = f1data.CAREER_METRICS[metric]
+    short = {"wins": "wins", "podiums": "podiums", "poles": "poles", "starts": "starts", "titles": "titles"}[metric]
+    return {"metric": metric, "label": label, "short": short, "rows": rows[:10]}
+
+
 def history_entry(snap, post, now, kind, fmt, media_id, link):
     pt = post["post_type"]
     round_for = {"race_result": (snap["last_race"] or {}).get("round"),
@@ -505,6 +543,10 @@ def history_entry(snap, post, now, kind, fmt, media_id, link):
              "format": fmt, "metric": post.get("metric"), "season": season_for,
              "round": round_for.get(pt, snap["round"]), "headline": post["headline"],
              "music": post.get("_music"), "media_id": media_id, "permalink": link}
+    if post.get("_subject"):
+        entry["subject"] = post["_subject"]
+    if pt == "career_leaderboard" and post.get("_board"):
+        entry["metric"] = post["_board"]["metric"]
     if pt == "news" and post.get("_story"):
         entry.update(story_title=post["_story"]["title"], story_tokens=post["_story"]["tokens"],
                      sources=post["_story"]["sources"])
@@ -610,6 +652,21 @@ def main():
             log(f"On-this-day lookup failed: {e}")
         if not otd:
             types.remove("on_this_day")
+
+    if not types:
+        types = ["stat_spotlight"]
+    if kind == "daily":
+        while True:  # pick the post type, then fetch any extra data it needs
+            chosen = writer.choose(types, history)
+            if chosen != "career_leaderboard":
+                break
+            try:
+                snap["_career_board"] = career_board(snap, history)
+                break
+            except Exception as e:  # noqa: BLE001
+                log(f"Career leaderboard data failed ({e}); choosing another post")
+                types = [t for t in types if t != "career_leaderboard"] or ["stat_spotlight"]
+        types = [chosen]
 
     post = None
     use_claude = cfg.get("writer", "auto") == "claude" or \

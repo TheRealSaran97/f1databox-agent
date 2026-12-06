@@ -124,7 +124,7 @@ class Card:
             size -= 2
         return font_fn(size)
 
-    def row(self, y, h, pos, colour, name, sub, value, frac=None, value_col=WHITE):
+    def row(self, y, h, pos, colour, name, sub, value, frac=None, value_col=WHITE, person=True):
         d = self.d
         self.blocks.append((y, y + h))
         d.rounded_rectangle([M, y, W - M, y + h - 8], radius=10, fill=PANEL)
@@ -139,7 +139,8 @@ class Card:
         vw = d.textlength(value, font=vf)
         # F1-TV style: small first name + bold SURNAME (much easier to read than all-caps)
         parts = name.split()
-        first, last = (" ".join(parts[:-1]) + " ", parts[-1].upper()) if len(parts) > 1 and sub else ("", name.upper())
+        first, last = (" ".join(parts[:-1]) + " ", parts[-1].upper()) if len(parts) > 1 and sub and person \
+            else ("", name.upper())
         room = W - M - 30 - vw - 30 - x
         size = int(h * 0.38)
         while size > 16 and d.textlength(first, font=mont(int(size * 0.8), 500)) + d.textlength(last, font=mont(size, 800)) > room:
@@ -367,7 +368,35 @@ def news_season(card, snap, post):
     _tiles(card, post["_story"]["season_tiles"])
 
 
+def report(card, snap, post):
+    _tiles(card, post["_tiles"][:8])
+
+
+def board(card, snap, post):
+    rows = post["_board"]["rows"][:10]
+    top = max(r["value"] for r in rows) or 1
+    h = _rows_layout(card, len(rows))
+    for i, r in enumerate(rows):
+        card.row(card.top + i * h, h, i + 1, card.team(r["team_id"]), r["name"], r["team"], str(r["value"]), r["value"] / top)
+
+
+def countdown(card, snap, post):
+    cd = post["_countdown"]
+    d = card.d
+    y = card.top
+    card.blocks.append((y, y + 220))
+    d.text((M, y - 10), str(cd["days"]), font=anton(200), fill=HIGHLIGHT)
+    d.text((M + d.textlength(str(cd["days"]), font=anton(200)) + 30, y + 120), "DAYS TO GO", font=mont(40, 800), fill=WHITE, anchor="ls")
+    card.top = y + 250
+    races = cd["races"]
+    h = _rows_layout(card, len(races), 96)
+    for i, r in enumerate(races):
+        dd = dt.date.fromisoformat(r["date"])
+        card.row(card.top + i * h, h, r["round"], RED, r["race"], r["country"], dd.strftime("%d %b"), person=False)
+
+
 RENDERERS = {
+    "driver_report": report, "team_report": report, "career_leaderboard": board, "season_countdown": countdown,
     "news": news, "news_season": news_season,
     "race_result": race_result, "result_update": race_result, "sprint_result": sprint_result, "qualifying_result": qualifying_result,
     "driver_standings": driver_standings, "constructor_standings": constructor_standings,
@@ -375,6 +404,8 @@ RENDERERS = {
     "on_this_day": on_this_day,
 }
 KICKERS = {
+    "driver_report": "Season review", "team_report": "Season review", "career_leaderboard": "Grid legends  ·  all-time",
+    "season_countdown": "Countdown",
     "news": "F1 news  ·  by the numbers", "news_season": "F1 news  ·  this season",
     "race_result": "Race result", "result_update": "Updated result", "sprint_result": "Sprint result", "qualifying_result": "Qualifying result",
     "driver_standings": "Drivers' championship", "constructor_standings": "Constructors' championship",
@@ -388,6 +419,9 @@ def _n(v):
 
 
 def _kicker(snap, ptype, post):
+    if ptype in ("driver_report", "team_report") and post.get("_series"):
+        k, n = post["_series"]
+        return f"{snap['season']} report card  ·  {k} of {n}"
     if ptype == "news":
         return "F1 news  ·  " + ", ".join(post["_story"]["sources"][:3])
     if ptype == "race_result":
@@ -493,6 +527,10 @@ EXTRA_SLIDES = {  # extra data slides added to carousels, per post type
     "race_result": [("driver_standings", "The title picture now", "Drivers' standings after this race")],
     "result_update": [],
     "news": [("news_season", "This season", "2026 so far")],
+    "season_countdown": [],
+    "career_leaderboard": [],
+    "team_report": [],
+    "driver_report": [],
     "sprint_result": [("driver_standings", "The title picture now", "Drivers' standings after the sprint")],
     "race_preview": [("driver_standings", "The title fight so far", "Drivers' standings coming into this weekend")],
     "driver_standings": [("constructor_standings", "And the teams?", "Constructors' standings")],

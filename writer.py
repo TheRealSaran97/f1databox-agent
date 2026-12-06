@@ -20,6 +20,11 @@ def surname(name):
     return name.split()[-1]
 
 
+def poss(name):
+    """Possessive: Albon's, Williams'."""
+    return name + ("'" if name.endswith("s") else "'s")
+
+
 def short_race(race):
     return race.replace("Grand Prix", "GP")
 
@@ -279,6 +284,10 @@ def seo_title(snap, ptype, metric, otd, headline):
         "head_to_head": [f"F1 {s} teammate battles", "Qualifying head-to-head stats"],
         "stat_spotlight": [f"F1 {s} stats", f"Most {METRIC_LABELS.get(metric or 'wins', 'wins').lower()}"],
         "on_this_day": ["F1 history", f"{otd['season']} {otd['race']}" if otd else "", "On this day"],
+        "driver_report": [f"F1 {s} season review", re.sub(r"'s? " + str(s) + "$", "", headline.split(": ", 1)[-1]), "Driver stats"],
+        "team_report": [f"F1 {s} season review", re.sub(r"'s? " + str(s) + "$", "", headline.split(": ", 1)[-1]), "Team stats"],
+        "career_leaderboard": ["F1 records", headline, "All-time stats"],
+        "season_countdown": [f"F1 {nx.get('season', s)} calendar", headline, nx.get("race", "")],
         "news": ["F1 news", headline.replace(" by the numbers", "").replace(": the numbers", ""), "Career stats"],
     }.get(ptype, [f"F1 {s}", headline])
     return " · ".join(p for p in parts if p.strip())
@@ -333,7 +342,118 @@ def next_teaser(snap, ptype):
     return "Tomorrow: more F1 news and numbers"
 
 
+# --------------------------------------------------------------------------- off-season series
+def report_queue(snap, history, kind):
+    """Countdown order for the report cards: last place first, champion last."""
+    season = snap["season"]
+    if kind == "driver":
+        order = [r["name"] for r in sorted(snap["driver_standings"], key=lambda r: -r["pos"])]
+    else:
+        order = [r["team_id"] for r in sorted(snap["constructor_standings"], key=lambda r: -r["pos"])]
+    done = {h.get("subject") for h in history if h.get("post_type") == f"{kind}_report" and h.get("season") == season}
+    return [s for s in order if s not in done], len(order)
+
+
+def _h2h_for(snap, code):
+    for r in snap["teammate_quali_h2h"]:
+        if r["a"] == code:
+            return f"{r['a_wins']}–{r['b_wins']} vs {r['b']}"
+        if r["b"] == code:
+            return f"{r['b_wins']}–{r['a_wins']} vs {r['a']}"
+    return "–"
+
+
+def driver_report(snap, rng, history):
+    queue, n = report_queue(snap, history, "driver")
+    name = queue[0]
+    st = next(r for r in snap["driver_standings"] if r["name"] == name)
+    s = next((r for r in snap["season_stats"] if r["name"] == name), {})
+    k = n - len(queue) + 1
+    tiles = [("Points", num(st["points"])), ("Wins", s.get("wins", 0)), ("Podiums", s.get("podiums", 0)),
+             ("Poles", s.get("poles", 0)), ("Best finish", f"P{s['best_finish']}" if s.get("best_finish") else "–"),
+             ("Avg finish", s.get("avg_finish", "–")), ("DNFs", s.get("dnfs", 0)),
+             ("Places gained", s.get("positions_gained", 0)), ("Teammate quali", _h2h_for(snap, st["code"]))]
+    headline = f"P{st['pos']}: {poss(surname(name))} {snap['season']}"
+    sub = f"Report card {k} of {n}  ·  {st['team']}  ·  {num(st['points'])} pts"
+    lines = [f"📋 {snap['season']} report card #{k}: {name} ({st['team']}) finished P{st['pos']} in the championship.", ""] + \
+            [f"• {lab}: {val}" for lab, val in tiles] + ["", f"Grade {poss(surname(name))} season out of 10 👇"]
+    nxt = None
+    if len(queue) > 1:
+        nst = next(r for r in snap["driver_standings"] if r["name"] == queue[1])
+        nxt = f"Next report card: P{nst['pos']}"
+    extra = {"_tiles": tiles, "_hero": {"text": f"P{st['pos']}", "label": f"{snap['season']} championship"},
+             "_team_id": st["team_id"], "_subject": name, "_series": (k, n), "_next": nxt}
+    return headline, sub, "\n".join(lines), [surname(name), TEAM_TAGS.get(st["team_id"], st["team"]), "F1SeasonReview"], extra
+
+
+def team_report(snap, rng, history):
+    queue, n = report_queue(snap, history, "team")
+    tid = queue[0]
+    t = next(r for r in snap["constructor_standings"] if r["team_id"] == tid)
+    rows = [r for r in snap["season_stats"] if r["team_id"] == tid]
+    k = n - len(queue) + 1
+    pair = next((r for r in snap["teammate_quali_h2h"] if r["team_id"] == tid), None)
+    best = min((r["best_finish"] for r in rows if r.get("best_finish")), default=None)
+    tiles = [("Points", num(t["points"])), ("Wins", t["wins"]), ("Podiums", sum(r["podiums"] for r in rows)),
+             ("Poles", sum(r["poles"] for r in rows)), ("Best finish", f"P{best}" if best else "–"),
+             ("DNFs", sum(r["dnfs"] for r in rows)), ("Points finishes", sum(r["points_finishes"] for r in rows)),
+             ("Gap to leader", num(t.get("gap_to_leader", 0))),
+             ("Teammate quali", f"{pair['a']} {pair['a_wins']}–{pair['b_wins']} {pair['b']}" if pair else "–")]
+    headline = f"P{t['pos']}: {poss(t['team'])} {snap['season']}"
+    sub = f"Team report card {k} of {n}  ·  {num(t['points'])} pts"
+    lines = [f"🏗️ {snap['season']} team report card #{k}: {t['team']} finished P{t['pos']} in the constructors' championship.", ""] + \
+             [f"• {lab}: {val}" for lab, val in tiles] + ["", f"Grade {poss(t['team'])} season out of 10 👇"]
+    nxt = None
+    if len(queue) > 1:
+        nt = next(r for r in snap["constructor_standings"] if r["team_id"] == queue[1])
+        nxt = f"Next team report card: P{nt['pos']}"
+    extra = {"_tiles": tiles, "_hero": {"text": f"P{t['pos']}", "label": f"{snap['season']} constructors' championship"},
+             "_team_id": tid, "_subject": tid, "_series": (k, n), "_next": nxt}
+    return headline, sub, "\n".join(lines), [TEAM_TAGS.get(tid, t["team"]), "F1SeasonReview"], extra
+
+
+def career_leaderboard(snap, rng, history):
+    b = snap["_career_board"]
+    rows = b["rows"]
+    lead = rows[0]
+    headline = pick(rng, [f"Most {b['short']} on the grid", f"Grid legends: {b['short']}"])
+    sub = f"{b['label']} of every {snap['season']} driver, all time"
+    lines = [f"🏆 {b['label']}: who leads among the {snap['season']} grid?", ""] + \
+            [f"{i + 1}. {r['name']}: {r['value']}" for i, r in enumerate(rows[:5])] + \
+            ["", f"👑 {lead['name']} leads with {lead['value']}.", "", "Who climbs this list next? 👇"]
+    extra = {"_board": b}
+    return headline, sub, "\n".join(lines), [surname(lead["name"]), "F1Records"], extra
+
+
+def season_countdown(snap, rng, history):
+    nx = snap["next_race"]
+    races = snap.get("upcoming_races") or []
+    d = nx["days_to_race"]
+    headline = f"{d} days to go"
+    sub = f"{nx['season']} season opener: {nx['race']}"
+    lines = [f"⏳ {d} days until the {nx['season']} F1 season starts.", ""] + \
+            [f"R{r['round']} {r['race']}: {r['date']}" for r in races[:4]] + ["", "Which race are you most excited for? 👇"]
+    extra = {"_countdown": {"days": d, "races": races[:5]}}
+    return headline, sub, "\n".join(lines), [nx["race"].replace(" ", ""), f"F1{nx['season']}", "F1Calendar"], extra
+
+
+OFFSEASON_TYPES = ("driver_report", "team_report", "career_leaderboard", "season_countdown")
+
+
+def choose(types, history):
+    """Least-recently-used post type among the allowed ones."""
+    last_used = {t: -1 for t in types}
+    for i, h in enumerate(history):
+        if h["post_type"] in last_used:
+            last_used[h["post_type"]] = i
+    return min(types, key=lambda t: (last_used[t], types.index(t)))
+
+
 SHARE_LINES = {
+    "driver_report": ["Send this to the biggest fan of this driver", "Send this to your F1 group chat"],
+    "team_report": ["Send this to a fan of this team", "Send this to your F1 group chat"],
+    "career_leaderboard": ["Send this to someone who'll argue with this list", "Send this to your F1 group chat"],
+    "season_countdown": ["Send this to whoever you watch F1 with", "Send this to your F1 group chat"],
     "news": ["Send this to the friend who needs to hear this", "Send this to your F1 group chat"],
     "result_update": ["Send this to whoever posted the old result", "Send this to your F1 group chat"],
     "race_result": ["Send this to the friend who called this result", "Send this to your F1 group chat"],
@@ -347,6 +467,8 @@ SHARE_LINES = {
     "on_this_day": ["Send this to someone who remembers it", "Send this to your F1 group chat"],
 }
 REEL_HOOKS = {
+    "driver_report": "2026 report card", "team_report": "Team report card", "career_leaderboard": "Grid legends",
+    "season_countdown": "Countdown to lights out",
     "race_result": "Full result in 10 seconds", "news": "The story in numbers", "qualifying_result": "The grid is set",
     "stat_spotlight": "Wait for the top", "constructor_standings": "Team battle, by the numbers",
     "driver_standings": "The title fight, by the numbers", "sprint_result": "Sprint result",
@@ -391,7 +513,7 @@ def write(cfg, snap, history, types, metrics, otd=None, story=None):
     for i, h in enumerate(history):
         if h["post_type"] in last_used:
             last_used[h["post_type"]] = i
-    ptype = min(types, key=lambda t: (last_used[t], types.index(t)))
+    ptype = choose(types, history)
     metric = None
     extra = {}
     if ptype == "stat_spotlight":
@@ -401,6 +523,9 @@ def write(cfg, snap, history, types, metrics, otd=None, story=None):
         usable = [m for m in metrics if m == "avg_finish" or max(r[m] for r in snap["season_stats"]) > 0]
         metric = max(usable or metrics, key=lambda m: abs(lead(m)) + rng.random())
         h, s, c, t = stat_spotlight(snap, rng, metric)
+    elif ptype in OFFSEASON_TYPES:
+        h, s, c, t, more = globals()[ptype](snap, rng, history)
+        extra.update(more)
     elif ptype == "news":
         extra["_story"] = story
         h, s, c, t = news(snap, rng, story)
@@ -419,7 +544,13 @@ def write(cfg, snap, history, types, metrics, otd=None, story=None):
         share = share.format(d=surname(q["results"][0]["name"])) if q else "Send this to your F1 group chat"
     lines = c.rstrip().split("\n")
     question = lines[-1].replace(" 👇", "").strip()
-    teaser = next_teaser(snap, ptype)
+    teaser = extra.get("_next")
+    if not teaser and snap.get("rounds_remaining", 1) == 0:
+        q, _ = report_queue(snap, history, "driver")
+        if q:
+            nst = next(r for r in snap["driver_standings"] if r["name"] == q[0])
+            teaser = f"Coming up: {snap['season']} report card for P{nst['pos']}"
+    teaser = teaser or next_teaser(snap, ptype)
     c = "\n".join([seo_title(snap, ptype, metric, extra.get("_otd"), h), ""] + lines +
                   ["", f"🔔 Follow {cfg['handle']} · {teaser}.", f"📩 {share}."])
     return {"post_type": ptype, "metric": metric, "headline": h, "subline": s, "caption": c,
