@@ -88,7 +88,7 @@ def plan(cfg, snap, history, now, force=False):
         log(f"Qualifying result not posted yet: {why}")
 
     # Daily post
-    if not force and any(h["date"] == today and h.get("kind", "daily") == "daily" for h in history):
+    if any(h["date"] == today and h.get("kind", "daily") == "daily" for h in history):
         return None, "today's daily post is already done", None
     if now.hour < cfg.get("daily_post_hour", 19) and not force:
         return None, f"waiting for {cfg.get('daily_post_hour', 19)}:00 for the daily post", None

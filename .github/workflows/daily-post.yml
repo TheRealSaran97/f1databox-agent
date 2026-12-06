@@ -9,7 +9,7 @@ on:
   workflow_dispatch:          # lets you trigger a run manually from the Actions tab
     inputs:
       force:
-        description: "Post now even if it's before the daily time"
+        description: "Post now even if it's before the daily time (never posts twice a day)"
         type: boolean
         default: false
       diagnose:
