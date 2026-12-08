@@ -227,5 +227,20 @@
       "GAS",
       "BEA"
     ]
+  },
+  {
+    "date": "2026-12-08",
+    "time": "19:15",
+    "kind": "daily",
+    "post_type": "team_report",
+    "format": "reel",
+    "metric": null,
+    "season": 2026,
+    "round": 23,
+    "headline": "P11: Cadillac F1 Team's 2026",
+    "music": "epic",
+    "media_id": "18472683949188750",
+    "permalink": "https://www.instagram.com/reel/DgsJWtRu2lz/",
+    "subject": "cadillac"
   }
 ]
