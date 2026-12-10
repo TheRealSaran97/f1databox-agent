@@ -256,5 +256,19 @@
     "music": "v10",
     "media_id": "17973141132198017",
     "permalink": "https://www.instagram.com/reel/DguDH0WIXi9/"
+  },
+  {
+    "date": "2026-12-10",
+    "time": "16:48",
+    "kind": "daily",
+    "post_type": "stat_spotlight",
+    "format": "reel",
+    "metric": "podiums",
+    "season": 2026,
+    "round": 23,
+    "headline": "18 podiums for Antonelli",
+    "music": "chill",
+    "media_id": "18150661933596480",
+    "permalink": "https://www.instagram.com/reel/DgxCK-7Sg3v/"
   }
 ]
