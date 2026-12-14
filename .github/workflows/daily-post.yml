@@ -30,16 +30,25 @@ concurrency: daily-post
 jobs:
   post:
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/pip
-          key: pip-${{ hashFiles('requirements.txt') }}
+          path: |
+            ~/.cache/pip
+            ~/.cache/kokoro
+          key: pip-${{ hashFiles('requirements.txt', 'requirements-3d.txt') }}-kokoro-v1
       - run: pip install -r requirements.txt
+      - name: Install Blender + voice (3D Reels; the agent falls back to 2D Reels if this fails)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y --no-install-recommends libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libegl1 >/dev/null || true
+          pip install -r requirements-3d.txt
+          python -c "import bpy, kokoro_onnx; print('Blender', bpy.app.version_string)"
       - run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: |
           git config user.name "insta-agent"

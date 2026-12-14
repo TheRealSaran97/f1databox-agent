@@ -576,6 +576,12 @@ def _ease(x):
 
 def reel(cfg, snap, post, out_path, seconds=11, audio=None, track_name=None):
     """Animated 9:16 Reel (motion.py). Falls back to the simpler wipe-in Reel if anything goes wrong."""
+    if (cfg.get("reel_3d") or {}).get("enabled"):
+        try:  # Blender 3D shots + scripted voiceover
+            import reel3d
+            return reel3d.render(cfg, snap, post, out_path, audio=audio, track_name=track_name)
+        except Exception as e:  # noqa: BLE001
+            print(f"3D Reel failed ({str(e)[:300]}); using the 2D animated Reel instead")
     try:
         import motion
         return motion.render(cfg, snap, post, out_path, audio=audio, track_name=track_name)

@@ -88,6 +88,21 @@ team's career and season numbers.
 - **No repeats:** stories already covered in the last 7 days are skipped.
 - Settings are under `news:` in `config.yaml`. Set `enabled: false` to turn it off.
 
+## 3D Reels made in Blender, with voiceover
+
+Every Reel is now built in four steps (`reel3d/`):
+
+1. **Script:** written from the post itself, so either the day's verified F1 story (headline quote with credit, then our season and career numbers) or the day's data post. Facts come only from the data feed and the verified story; nothing is invented.
+2. **Voiceover:** an offline neural voice (Kokoro, `reel_3d.voice` in `config.yaml`) reads the script.
+3. **Blender shots:** a 3D rear wing that flips (glowing in the story team's colour for news), then either rising 3D data bars or a wing orbit. Rendered with Cycles on the GitHub runner, in about 5–10 minutes.
+4. **Compose:** title cards timed to the voice, burnt-in subtitles, music that ducks under the voice, and whooshes on each cut.
+
+If any step fails, the agent posts the 2D animated Reel instead, so a day is never missed.
+
+## Posting a hand-made Reel (queue)
+
+Put a folder in `queue/` with `reel.mp4`, `caption.txt`, `meta.json` (at least `{"headline": "..."}`) and an optional `cover.jpg`, then push it. The push starts the agent, which posts it straight away and moves it to `posts/`.
+
 ## Reliability and monitoring
 - **No double posts:** before posting, the agent checks your recent Instagram posts and skips anything already there.
 - **No wrong numbers:** result posts wait until the classification looks complete (enough drivers, positions 1–10 and a time for P1).

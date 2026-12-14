@@ -1,0 +1,5 @@
+# 3D Reels (reel3d/): Blender as a Python module + offline neural voice. Needs Python 3.13.
+bpy==5.3.1
+kokoro-onnx==0.6.1
+soundfile==0.14.0
+numpy==2.5.3

@@ -35,6 +35,14 @@ news:
 # ---- Format per post type: reel | carousel | image ----
 # Reels reach the most new people; carousels get the most saves and engagement.
 # If a Reel or carousel fails for any reason, the agent falls back to a single image.
+reel_3d:                     # Reels made in Blender (3D wing + data bars) with a scripted AI voiceover
+  enabled: true              # if anything fails, the 2D animated Reel is used instead
+  voice: bm_george           # Kokoro voice: bm_george (British male), am_michael (US male), bf_emma, af_heart
+  voice_speed: 1.2
+  samples: 10                # Cycles samples per pixel (more = cleaner, slower)
+  resolution_percent: 66     # 3D render size before upscaling to 1080x1920
+  render_timeout_min: 35
+
 formats:                     # Reels only (best reach). Each falls back to carousel -> image if a Reel fails.
   race_result: reel
   result_update: reel
