@@ -1,0 +1,65 @@
+{
+  "lines": [
+    "F1's season is over, and the drama just escalated.",
+    "As Kimi Antonelli lifted his title trophy in Shanghai, Guenther Steiner warned that George Russell won't win back Mercedes leadership.",
+    "Russell finished 148 points behind his teammate, and Steiner says pace alone won't change that.",
+    "Meanwhile, the stewards rejected McLaren's Abu Dhabi appeal, leaving last year's champions fourth, one point behind Red Bull.",
+    "Should George Russell stay at Mercedes, or leave now? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "F1'S OFF-SEASON JUST EXPLODED",
+      "sub": "Steiner on Russell \u00b7 McLaren's appeal",
+      "say": "F1's season is over, and the drama just escalated."
+    },
+    {
+      "kind": "stat",
+      "title": "RUSSELL = MERCEDES #2?",
+      "value": "442 vs 294",
+      "sub": "Antonelli 10 wins \u00b7 Russell 3 wins (2026)",
+      "frac": 1.0,
+      "colour": [
+        0,
+        210,
+        190
+      ],
+      "bar_label": "ANTONELLI",
+      "say": "As Kimi Antonelli lifted his title trophy in Shanghai, Guenther Steiner warned that George Russell won't win back Mercedes leadership."
+    },
+    {
+      "kind": "stat",
+      "title": "THE 2026 GAP",
+      "value": "148 PTS",
+      "sub": "Steiner: pace alone won't win the seat back",
+      "frac": 0.665158371040724,
+      "colour": [
+        175,
+        185,
+        195
+      ],
+      "bar_label": "RUSSELL",
+      "say": "Russell finished 148 points behind his teammate, and Steiner says pace alone won't change that."
+    },
+    {
+      "kind": "stat",
+      "shot": "hold",
+      "title": "McLAREN'S APPEAL: REJECTED",
+      "value": "P4",
+      "value_colour": [
+        255,
+        60,
+        60
+      ],
+      "sub": "Red Bull keep P3 by one point (485 vs 484)",
+      "say": "Meanwhile, the stewards rejected McLaren's Abu Dhabi appeal, leaving last year's champions fourth, one point behind Red Bull."
+    },
+    {
+      "kind": "cta",
+      "title": "STAY AT MERCEDES OR LEAVE FOR 2027?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "note": "Sources: Red Flags podcast via GPFans \u00b7 FIA stewards",
+      "say": "Should George Russell stay at Mercedes, or leave now? Follow F1 DataBox."
+    }
+  ]
+}
