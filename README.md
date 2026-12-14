@@ -97,11 +97,13 @@ Every Reel is now built in four steps (`reel3d/`):
 3. **Blender shots:** a 3D rear wing that flips (glowing in the story team's colour for news), then either rising 3D data bars or a wing orbit. Rendered with Cycles on the GitHub runner, in about 5–10 minutes.
 4. **Compose:** title cards timed to the voice, burnt-in subtitles, music that ducks under the voice, and whooshes on each cut.
 
-If any step fails, the agent posts the 2D animated Reel instead, so a day is never missed.
+Blender is mandatory (`reel_3d.always: true`): if a render fails, it retries with lighter settings; if that also fails, nothing is posted, an alert issue opens and the next run (15 minutes later) tries again.
 
 ## Posting a hand-made Reel (queue)
 
 Put a folder in `queue/` with `reel.mp4`, `caption.txt`, `meta.json` (at least `{"headline": "..."}`) and an optional `cover.jpg`, then push it. The push starts the agent, which posts it straight away and moves it to `posts/`.
+
+You can also queue just a **script**: `script.json` (lines + on-screen beats) instead of `reel.mp4`. The agent films it in Blender with the voiceover at post time. Add `"post_at": "2026-12-14T19:40"` (IST) to `meta.json` to schedule it, and `"kind": "daily"` to make it that day's daily post.
 
 ## Reliability and monitoring
 - **No double posts:** before posting, the agent checks your recent Instagram posts and skips anything already there.

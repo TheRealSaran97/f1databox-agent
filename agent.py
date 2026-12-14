@@ -560,13 +560,47 @@ def history_entry(snap, post, now, kind, fmt, media_id, link):
 def post_queue(cfg, history, now, args):
     """Post the oldest ready-made Reel in queue/<name>/ (reel.mp4, caption.txt, meta.json, cover.jpg).
     Used for hand-made Reels. One per run. Returns True if it handled an item."""
-    items = sorted((ROOT / "queue").glob("*/meta.json"))
-    if not items:
+    ready = []
+    for m in sorted((ROOT / "queue").glob("*/meta.json")):
+        meta = json.loads(m.read_text())
+        at = meta.get("post_at")  # optional local time, e.g. "2026-12-14T20:00"
+        if at and now < dt.datetime.fromisoformat(at).replace(tzinfo=now.tzinfo):
+            log(f"Queued Reel {m.parent.name} waits until {at}")
+            continue
+        ready.append((m.parent, meta))
+    if not ready:
         return False
-    d = items[0].parent
-    meta = json.loads((d / "meta.json").read_text())
+    d, meta = ready[0]
     caption = (d / "caption.txt").read_text().strip()[:2200]
     log(f"Queued Reel found: {d.name} | {meta.get('headline', '')}")
+    video, cover = d / "reel.mp4", d / "cover.jpg"
+    rendered_cover = False
+    if not video.exists() and (d / "script.json").exists():  # a script to film: render it in Blender now
+        log("Rendering the queued script (Blender + voiceover)...")
+        if args.dry_run:
+            return True
+        try:
+            import reel3d
+            name, track = pick_music(cfg, meta.get("post_type", "news"), d.name, history)
+            import copy
+            light = copy.deepcopy(cfg)
+            light["reel_3d"].update(resolution_percent=50, samples=6)
+            for i, c in enumerate((cfg, light)):  # second try with lighter settings
+                try:
+                    reel3d.render(c, None, {"post_type": meta.get("post_type", "news"), "headline": meta.get("headline", d.name),
+                                            "accent": meta.get("accent")}, video, audio=track, track_name=name,
+                                  script=json.loads((d / "script.json").read_text()))
+                    break
+                except Exception:  # noqa: BLE001
+                    if i == 1:
+                        raise
+            meta["music"] = name
+            if not cover.exists():
+                cover, rendered_cover = d / "reel-cover.jpg", True
+        except Exception as e:  # noqa: BLE001
+            log(f"Queued script failed to render ({str(e)[:300]}); posting the normal Reel instead")
+            (d / "meta.json").rename(d / "meta.failed.json")  # don't retry every run
+            return False
     if args.dry_run:
         return True
     ig = Instagram(cfg)
@@ -575,13 +609,17 @@ def post_queue(cfg, history, now, args):
         media_id, link = dup.get("id"), dup.get("permalink")
         log(f"Already on Instagram ({link}); recording it")
     else:
-        cover = d / "cover.jpg"
         cover_url = None
-        if cover.exists() and os.environ.get("GITHUB_REPOSITORY"):  # already committed: serve it straight from the repo
+        if rendered_cover:
+            try:
+                cover_url = host_files(cfg, [cover])[0]
+            except Exception as e:  # noqa: BLE001
+                log(f"Cover upload skipped: {e}")
+        elif cover.exists() and os.environ.get("GITHUB_REPOSITORY"):  # already committed: serve it straight from the repo
             cover_url = (f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/"
                          f"{os.environ.get('GITHUB_REF_NAME', 'main')}/{cover.relative_to(ROOT).as_posix()}")
-        media_id, link = ig.reel(d / "reel.mp4", caption, cover_url, audio_name=meta.get("audio_name", "F1 Databox - Original"))
-    entry = {"date": now.date().isoformat(), "time": f"{now:%H:%M}", "kind": "queued",
+        media_id, link = ig.reel(video, caption, cover_url, audio_name=meta.get("audio_name", "F1 Databox - Original"))
+    entry = {"date": now.date().isoformat(), "time": f"{now:%H:%M}", "kind": meta.get("kind", "queued"),
              "post_type": meta.get("post_type", "news"), "format": "reel", "metric": None,
              "season": meta.get("season"), "round": meta.get("round"), "headline": meta.get("headline", d.name),
              "music": meta.get("music"), "media_id": media_id, "permalink": link}
@@ -736,6 +774,9 @@ def main():
 
     # Build media for the chosen format, falling back to simpler formats if anything fails
     attempts = {"reel": ["reel", "carousel", "image"], "carousel": ["carousel", "image"]}.get(fmt, ["image"])
+    r3 = cfg.get("reel_3d") or {}
+    if r3.get("enabled") and r3.get("always", True):
+        attempts = ["reel"]  # Blender Reels only: if rendering fails, skip this run and retry on the next one
     ig = None if args.dry_run else Instagram(cfg)
     if ig:
         dup = ig.already_posted(post["caption"])
@@ -791,6 +832,10 @@ def main():
                     mention=(cfg.get("youtube_shorts") or {}).get("notify", ""))
                 raise
             if f == attempts[-1]:
+                if "Blender Reel failed" in msg and not args.dry_run:
+                    health.open_issue_once("⚠️ Blender Reel failed to render", (
+                        f"The agent couldn't render today's {post['post_type']} Reel in Blender, so nothing was posted. "
+                        f"It retries on every run.\n\nError: `{msg[:400]}`"))
                 raise
     if args.dry_run:
         log(f"Dry run complete.\n\n{caption}")

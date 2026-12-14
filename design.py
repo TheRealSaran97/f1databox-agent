@@ -576,12 +576,24 @@ def _ease(x):
 
 def reel(cfg, snap, post, out_path, seconds=11, audio=None, track_name=None):
     """Animated 9:16 Reel (motion.py). Falls back to the simpler wipe-in Reel if anything goes wrong."""
-    if (cfg.get("reel_3d") or {}).get("enabled"):
-        try:  # Blender 3D shots + scripted voiceover
-            import reel3d
-            return reel3d.render(cfg, snap, post, out_path, audio=audio, track_name=track_name)
-        except Exception as e:  # noqa: BLE001
-            print(f"3D Reel failed ({str(e)[:300]}); using the 2D animated Reel instead")
+    r3 = cfg.get("reel_3d") or {}
+    if r3.get("enabled"):
+        import copy
+        import reel3d
+        tries = [cfg]
+        light = copy.deepcopy(cfg)  # second try: lighter render settings
+        light["reel_3d"].update(resolution_percent=50, samples=6)
+        tries.append(light)
+        last = None
+        for c in tries:
+            try:  # Blender 3D shots + scripted voiceover
+                return reel3d.render(c, snap, post, out_path, audio=audio, track_name=track_name)
+            except Exception as e:  # noqa: BLE001
+                last = e
+                print(f"Blender Reel attempt failed: {str(e)[:300]}")
+        if r3.get("always", True):
+            raise RuntimeError(f"Blender Reel failed twice; not posting a non-Blender Reel: {str(last)[:300]}")
+        print("Using the 2D animated Reel instead")
     try:
         import motion
         return motion.render(cfg, snap, post, out_path, audio=audio, track_name=track_name)
