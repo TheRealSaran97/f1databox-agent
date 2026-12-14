@@ -6,6 +6,9 @@ on:
     - cron: "4,19,34,49 * * * 5,6,0,1"
     # Other days: check hourly (the daily post goes out on the first check after daily_post_hour)
     - cron: "41 * * * 2,3,4"
+  push:                       # a hand-made Reel added to queue/ posts right away
+    branches: [main]
+    paths: ["queue/**"]
   workflow_dispatch:          # lets you trigger a run manually from the Actions tab
     inputs:
       force:
@@ -52,6 +55,6 @@ jobs:
       - name: Save history
         if: always()
         run: |
-          for p in posts history.json state.json; do [ -e "$p" ] && git add -A "$p"; done; true
+          for p in posts queue history.json state.json; do git add -A "$p" 2>/dev/null; done; true
           git commit -m "Post log $(date -u +%F)" || echo "nothing to commit"
-          git push || true
+          git push || (git pull --rebase && git push) || true

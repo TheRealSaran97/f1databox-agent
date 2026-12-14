@@ -16,6 +16,8 @@ import sys
 import time
 from pathlib import Path
 
+import shutil
+
 import requests
 from zoneinfo import ZoneInfo
 import yaml
@@ -555,6 +557,44 @@ def history_entry(snap, post, now, kind, fmt, media_id, link):
     return entry
 
 
+def post_queue(cfg, history, now, args):
+    """Post the oldest ready-made Reel in queue/<name>/ (reel.mp4, caption.txt, meta.json, cover.jpg).
+    Used for hand-made Reels. One per run. Returns True if it handled an item."""
+    items = sorted((ROOT / "queue").glob("*/meta.json"))
+    if not items:
+        return False
+    d = items[0].parent
+    meta = json.loads((d / "meta.json").read_text())
+    caption = (d / "caption.txt").read_text().strip()[:2200]
+    log(f"Queued Reel found: {d.name} | {meta.get('headline', '')}")
+    if args.dry_run:
+        return True
+    ig = Instagram(cfg)
+    dup = ig.already_posted(caption)
+    if dup:
+        media_id, link = dup.get("id"), dup.get("permalink")
+        log(f"Already on Instagram ({link}); recording it")
+    else:
+        cover = d / "cover.jpg"
+        cover_url = None
+        if cover.exists() and os.environ.get("GITHUB_REPOSITORY"):  # already committed: serve it straight from the repo
+            cover_url = (f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/"
+                         f"{os.environ.get('GITHUB_REF_NAME', 'main')}/{cover.relative_to(ROOT).as_posix()}")
+        media_id, link = ig.reel(d / "reel.mp4", caption, cover_url, audio_name=meta.get("audio_name", "F1 Databox - Original"))
+    entry = {"date": now.date().isoformat(), "time": f"{now:%H:%M}", "kind": "queued",
+             "post_type": meta.get("post_type", "news"), "format": "reel", "metric": None,
+             "season": meta.get("season"), "round": meta.get("round"), "headline": meta.get("headline", d.name),
+             "music": meta.get("music"), "media_id": media_id, "permalink": link}
+    if meta.get("story_title"):
+        entry.update(story_title=meta["story_title"], story_tokens=sorted(news._tokens(meta["story_title"])))
+    history.append(entry)
+    HISTORY.write_text(json.dumps(history, indent=2, ensure_ascii=False))
+    POSTS.mkdir(exist_ok=True)
+    shutil.move(str(d), str(POSTS / f"{now:%Y-%m-%d-%H%M}-queued-{d.name}"))
+    log(f"Published queued Reel! {link}")
+    return True
+
+
 def maintenance(cfg, history, state, state_file, snap, now, args):
     """Once a day: Instagram connection check (alert issue if broken), old-media cleanup,
     and on Mondays the weekly health report. Never blocks posting."""
@@ -603,6 +643,9 @@ def main():
     state = json.loads(state_file.read_text()) if state_file.exists() else {}
     if state.get("paused_until") and not args.force and dt.datetime.fromisoformat(state["paused_until"]) > now:
         log(f"Paused until {state['paused_until']} after Instagram error: {state.get('reason', '')[:160]}")
+        return
+
+    if post_queue(cfg, history, now, args):
         return
 
     log("Fetching live F1 data...")
