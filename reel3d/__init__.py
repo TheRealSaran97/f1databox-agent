@@ -277,7 +277,7 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, script=None):
     if not music:
         graph = graph.replace("asplit=2[v][vk]", "anull[v]")
     r = subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "0:v", "-map", "[out]",
-                        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.2f}", "-movflags", "+faststart",
+                        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",  # Instagram rejects >48 kHz "-t", f"{total:.2f}", "-movflags", "+faststart",
                         str(out_path)], capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError("Audio mix failed: " + r.stderr[-400:])
