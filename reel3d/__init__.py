@@ -106,12 +106,13 @@ def _kenburns(img, p, z0=1.0, z1=1.08):
 
 
 # ---------------------------------------------------------------------------- render
-def render(cfg, snap, post, out_path, audio=None, track_name=None):
+def render(cfg, snap, post, out_path, audio=None, track_name=None, script=None):
+    """script: optional hand-written {"lines": [...], "beats": [...]} used instead of the auto script."""
     t_start = time.time()
     rc = cfg.get("reel_3d") or {}
     out_path = Path(out_path)
     work = Path(tempfile.mkdtemp(prefix="reel3d-"))
-    sc = scriptmod.build(cfg, snap, post)
+    sc = script or scriptmod.build(cfg, snap, post)
     beats = sc["beats"]
     (work / "script.json").write_text(json.dumps(sc, indent=2, default=str))
     print("Reel script:\n  " + "\n  ".join(sc["lines"]))
@@ -125,7 +126,9 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None):
     team_col = next((b.get("colour") for b in beats if b.get("colour")), None)
     if post["post_type"] == "news" and post.get("_story", {}).get("team_id"):
         team_col = design.rgb(cfg["team_colours"].get(post["_story"]["team_id"], "#00e0ff"))
-    accent = [c / 255 for c in _rgb(team_col)] if post["post_type"] in ("news", "driver_report", "team_report") and team_col \
+    if post.get("accent"):
+        team_col = post["accent"]
+    accent = [c / 255 for c in _rgb(team_col)] if post.get("accent") or post["post_type"] in ("news", "driver_report", "team_report") and team_col \
         else [0, 0.85, 1]
     stats = [b for b in beats if b["kind"] == "stat"]
     bars = [{"frac": b["frac"], "colour": list(_rgb(b.get("colour")))} for b in stats if b.get("frac") is not None]
@@ -169,6 +172,8 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None):
         lt = t - starts[bi]
         if b["kind"] == "hook":
             img = _shade(hero.get(int(t * FPS)))
+        elif b["kind"] == "stat" and b.get("shot") == "hold":
+            img = _shade(_kenburns(hero.get(10 ** 6), lt / 8.0, 1.0, 1.08))
         elif b["kind"] == "stat":
             img = _shade(second.get(int((t - second_start) * FPS)))
         else:
@@ -196,17 +201,17 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None):
             if b.get("value"):
                 fv = _fit(d, str(b["value"]), 230, W - 140)
                 vy = 290 + f.size + dy
-                d.text((W // 2, vy), str(b["value"]), font=fv, fill=cy + (a,), anchor="ma")
+                d.text((W // 2, vy), str(b["value"]), font=fv, fill=_rgb(b.get("value_colour"), cy) + (a,), anchor="ma")
                 ysub = d.textbbox((W // 2, vy), str(b["value"]), font=fv, anchor="ma")[3] + 28 - dy
             else:
                 ysub = 300 + f.size
             for k, ln in enumerate(_wrap(d, b.get("sub", ""), mont(36, 700), W - 160)[:2]):
                 d.text((W // 2, ysub + k * 48 + dy), ln, font=mont(36, 700), fill=(210, 222, 230, a), anchor="ma")
-            if layout.get("bars"):
+            if layout.get("bars") and b.get("shot") != "hold":
                 nb = len(layout["bars"])
                 cur = stat_idx.index(bi) if bi in stat_idx else -1
                 for k, (x, y) in enumerate(layout["bars"]):
-                    nm = stats[k]["title"].split()[-1] if k < len(stats) else ""
+                    nm = (stats[k].get("bar_label") or stats[k]["title"].split()[-1]) if k < len(stats) else ""
                     hi = k == cur
                     fnt = mont(30 if nb > 3 else 34, 800)
                     d.text((int(x * W), int(y * H) - 30), nm, font=fnt,
@@ -222,6 +227,8 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None):
                 pa = int(255 * _ease((lt - 1.2) / 0.3))
                 y = _pill(d, W // 2, y + 30, "COMMENT YOUR TAKE", anton(60), (16, 26, 36), WHITE, pa)
                 _pill(d, W // 2, y + 18, b["sub"], anton(68), cy, BG, pa)
+            if b.get("note"):
+                d.text((W // 2, 1480), b["note"], font=mont(30, 600), fill=(200, 215, 225, 220), anchor="ma")
         for a0, b0, c in chunks:  # burnt-in subtitles for muted viewers
             if a0 <= t < b0:
                 al = int(255 * _ease((t - a0) / 0.12))
