@@ -22,6 +22,25 @@ def _sent(s):
     return s if s.endswith((".", "?", "!")) else s + "."
 
 
+# What worked on YouTube (see docs/content-playbook.md): open with ONE curious question, then the number.
+HOOK_QUESTIONS = {
+    "race_result": "Who won it, and by how much?",
+    "result_update": "Did the result just change?",
+    "qualifying_result": "Who's on pole?",
+    "sprint_result": "Who took the sprint?",
+    "race_preview": "Who's the favourite this weekend?",
+    "driver_standings": "Who's really leading the title fight?",
+    "constructor_standings": "Which team is actually on top?",
+    "head_to_head": "Who really won this teammate battle?",
+    "stat_spotlight": "Who leads F1 in this stat?",
+    "on_this_day": "What happened on this day in F1?",
+    "driver_report": "Was this season a hit or a miss?",
+    "team_report": "Was this season a hit or a miss?",
+    "career_leaderboard": "Who has the most on today's grid?",
+    "season_countdown": "How long until F1 is back?",
+}
+
+
 def build(cfg, snap, post):
     """Returns {"lines": [spoken lines], "beats": [on-screen cards, one per line]}.
     Beat kinds: hook, stat (title/value/sub/colour), cta."""
@@ -39,7 +58,8 @@ def build(cfg, snap, post):
         beats.append(dict(kind="stat", say=_sent(f"Career: {c['starts']} starts, {c['wins']} wins and {c['podiums']} podiums"),
                           title="CAREER", value=f"{c['wins']} WINS", sub=f"{c['starts']} starts · {c['podiums']} podiums"))
     else:
-        beats.append(dict(kind="hook", say=_sent(post["headline"]), title=post["headline"].upper(),
+        q = HOOK_QUESTIONS.get(pt, "")
+        beats.append(dict(kind="hook", say=f"{q} {_sent(post['headline'])}".strip(), title=post["headline"].upper(),
                           sub=post.get("subline", "")))
         data = motion.rows_for(cfg, snap, post)
         hero, rows = data.get("hero"), [r for r in data["rows"] if not r.get("section")]

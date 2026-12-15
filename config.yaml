@@ -35,6 +35,10 @@ news:
 # ---- Format per post type: reel | carousel | image ----
 # Reels reach the most new people; carousels get the most saves and engagement.
 # If a Reel or carousel fails for any reason, the agent falls back to a single image.
+explained:                   # weekly "F1 Explained" Reel (explained.py): researches the week's headlines,
+  enabled: true              # picks the hottest rule/tech topic, then script + Blender scene + voiceover
+  weekday: 2                 # 0 = Monday ... 2 = Wednesday; replaces that day's daily post
+
 reel_3d:                     # Reels made in Blender (3D wing + data bars) with a scripted AI voiceover
   enabled: true
   always: true               # Blender only: if a render fails twice, skip the run and retry (no 2D or carousel fallback)
@@ -60,6 +64,7 @@ formats:                     # Reels only (best reach). Each falls back to carou
   team_report: reel
   career_leaderboard: reel
   season_countdown: reel
+  explained: reel
 
 # ---- Music for Reels and YouTube Shorts ----
 # All tracks in audio/ are original compositions made by tools/make_music.py: royalty-free, safe from
@@ -92,6 +97,7 @@ music:
     team_report:           [epic, tense, hype]
     career_leaderboard:    [epic, race, v10]
     season_countdown:      [race, epic, v10]
+    explained:             [chill, epic, tense]
   default: random            # for anything not listed above
 
 # ---- YouTube Shorts (semi-automatic) ----

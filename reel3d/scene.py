@@ -313,8 +313,47 @@ def build_wing_hero():
     return (0, -0.18, 0.12), animate
 
 
+def build_tyre():
+    """Slick tyre standing up, compound stripe on the sidewall, spinning slowly."""
+    root = bpy.data.objects.new("tyre", None)
+    bpy.context.collection.objects.link(root)
+    root.location = (0, 0, 0.02)
+    bpy.data.objects["rim"].data.color = (1, 1, 1)
+    bpy.data.objects["rim"].data.energy = 220
+    rubber = mat("rubber", (0.012, 0.012, 0.013, 1), 0.0, 0.7)
+    prof = [(0.24, -0.17), (0.31, -0.19), (0.355, -0.17), (0.37, -0.12), (0.372, 0.0), (0.37, 0.12),
+            (0.355, 0.17), (0.31, 0.19), (0.24, 0.17)]
+    t = lathe(prof, rubber, steps=96, name="rubber")
+    rim = lathe([(0.0, 0.06), (0.1, 0.07), (0.2, 0.12), (0.242, 0.15), (0.242, -0.15), (0.2, -0.12), (0.1, -0.07), (0.0, -0.06)],
+                mat("rim", (0.55, 0.57, 0.6, 1), 1.0, 0.22), steps=64, name="rim")
+    for k in range(10):  # spokes
+        a = 2 * math.pi * k / 10
+        sp = cube((0.15 * math.cos(a), 0.15 * math.sin(a), 0.1), (0.17, 0.025, 0.02), mat("spoke", (0.2, 0.21, 0.23, 1), 1.0, 0.3), "spoke")
+        sp.rotation_euler = (0, 0, a)
+        sp.parent = root
+    col = COLS[0]
+    stripes = []
+    for z in (0.19, -0.19):  # compound colour band on both sidewalls
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.3, minor_radius=0.014, location=(0, 0, z))
+        stripes.append(bpy.context.object)
+        stripes[-1].data.materials.append(mat("stripe", col, 0, 0.4, 1.2))
+    stripe = stripes[0]
+    stripes[1].parent = root
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.05, depth=0.3, location=(0, 0, 0))
+    hub = bpy.context.object
+    hub.data.materials.append(glow(ACCENT, 3))
+    for o in (t, rim, stripe, hub):
+        o.parent = root
+    root.rotation_euler = (math.radians(90), 0, 0)  # stand it up, sidewall towards the camera (-y)
+
+    def animate(f0=1):
+        key(root, "rotation_euler", f0, (math.radians(90), math.radians(-90), math.radians(-25)))
+        key(root, "rotation_euler", f0 + 55, (math.radians(90), math.radians(40), math.radians(10)))
+    return (0, 0, 0.02), animate
+
+
 BUILD = {"podium": build_podium, "lights": build_lights, "helmet": build_helmet, "trophy": build_trophy,
-         "text": build_text, "wing": build_wing_hero}
+         "text": build_text, "wing": build_wing_hero, "tyre": build_tyre}
 # Cameras look from the -y side (fronts of steps, lamps, visors and text face -y); the wing faces +y.
 CAMS = {
     "podium": [((1.7, -5.2, 2.0), (1.0, -4.2, 1.5), (0, 0, 0.55)), ((-1.8, -5.0, 1.6), (-1.0, -4.1, 1.3), (0, 0, 0.5))],
@@ -323,6 +362,7 @@ CAMS = {
     "helmet2": [((0.9, -3.6, 0.8), (0.45, -3.0, 0.6), (0, 0, 0.3)), ((-1.0, -3.5, 0.5), (-0.5, -2.9, 0.45), (0, 0, 0.28))],
     "trophy": [((0.6, -3.3, 1.0), (0.3, -2.7, 0.75), (0, 0, 0.45)), ((-0.7, -3.2, 0.4), (-0.35, -2.6, 0.5), (0, 0, 0.42))],
     "text": [((1.3, -4.3, 1.3), (0.6, -3.6, 0.95), (0, 0, 0.6)), ((-1.3, -4.2, 0.6), (-0.6, -3.5, 0.75), (0, 0, 0.58))],
+    "tyre": [((0.9, -2.9, 0.7), (0.45, -2.3, 0.45), (0, 0, 0.12)), ((-1.0, -2.8, 0.3), (-0.5, -2.2, 0.3), (0, 0, 0.1))],
     "wing": [((3.3, 3.0, 1.7), (2.0, 1.7, 0.95), (0, -0.18, 0.12)), ((-3.2, 2.9, 1.5), (-2.0, 1.75, 0.9), (0, -0.18, 0.12))],
 }
 if HT not in BUILD:

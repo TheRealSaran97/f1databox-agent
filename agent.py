@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 import yaml
 
 import design
+import explained
 import f1data
 import health
 import news
@@ -738,7 +739,17 @@ def main():
 
     if not types:
         types = ["stat_spotlight"]
-    if kind == "daily":
+    explained_post = None
+    if kind == "daily" and explained.due(cfg, history, now):  # weekly "F1 Explained" Reel takes the daily slot
+        try:
+            explained_post = explained.build(cfg, history, now)
+            r = explained_post["_research"]
+            log(f"F1 Explained: researched this week's headlines -> topic '{r['topic']}' "
+                f"({r['headline_matches']} matching headlines; latest: {r['headline'] or 'none'})")
+            types = ["explained"]
+        except Exception as e:  # noqa: BLE001
+            log(f"F1 Explained failed ({e}); making the normal daily post")
+    if kind == "daily" and not explained_post:
         while True:  # pick the post type, then fetch any extra data it needs
             chosen = writer.choose(types, history)
             if chosen != "career_leaderboard":
@@ -751,10 +762,10 @@ def main():
                 types = [t for t in types if t != "career_leaderboard"] or ["stat_spotlight"]
         types = [chosen]
 
-    post = None
+    post = explained_post
     use_claude = cfg.get("writer", "auto") == "claude" or \
         (cfg.get("writer", "auto") == "auto" and os.environ.get("ANTHROPIC_API_KEY"))
-    if use_claude and set(types) <= CLAUDE_TYPES:
+    if not post and use_claude and set(types) <= CLAUDE_TYPES:
         try:
             post = write_post(cfg, snap, history, types, reason)
             extra = writer.write(cfg, snap, history, [post["post_type"]], unused_metrics(history))

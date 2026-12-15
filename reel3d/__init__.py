@@ -178,7 +178,7 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, script=None):
     rc = cfg.get("reel_3d") or {}
     out_path = Path(out_path)
     work = Path(tempfile.mkdtemp(prefix="reel3d-"))
-    sc = script or scriptmod.build(cfg, snap, post)
+    sc = script or post.get("_script") or scriptmod.build(cfg, snap, post)
     beats = sc["beats"]
     (work / "script.json").write_text(json.dumps(sc, indent=2, default=str))
     print("Reel script:\n  " + "\n  ".join(sc["lines"]))
