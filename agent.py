@@ -588,7 +588,9 @@ def post_queue(cfg, history, now, args):
             for i, c in enumerate((cfg, light)):  # second try with lighter settings
                 try:
                     reel3d.render(c, None, {"post_type": meta.get("post_type", "news"), "headline": meta.get("headline", d.name),
-                                            "accent": meta.get("accent")}, video, audio=track, track_name=name,
+                                            "accent": meta.get("accent"), "scene": meta.get("scene"),
+                                            "scene_text": meta.get("scene_text"), "scene_colours": meta.get("scene_colours")},
+                                  video, audio=track, track_name=name,
                                   script=json.loads((d / "script.json").read_text()))
                     break
                 except Exception:  # noqa: BLE001

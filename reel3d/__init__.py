@@ -105,6 +105,72 @@ def _kenburns(img, p, z0=1.0, z1=1.08):
     return np.asarray(Image.fromarray(img).crop((x0, y0, x0 + w, y0 + h)).resize((W, H), Image.BILINEAR))
 
 
+
+# ---------------------------------------------------------------------------- 3D subject per post
+NEWS_TOPICS = [  # first match wins; checked against the story headline
+    ("wing", ("wing", "aero", "flap", "drs", "floor", "upgrade", "downforce", "sidepod", "diffuser", "chassis")),
+    ("fia", ("penalty", "appeal", "stewards", "fia", "review", "protest", "investigation", "fine", "disqualif",
+             "reprimand", "regulation", "rule")),
+    ("lights", ("start", "grid", "calendar", "race weekend", "sprint", "testing")),
+    ("trophy", ("title", "champion", "trophy", "crown", "award")),
+    ("helmet", ("contract", "seat", "sign", "extension", "move", "join", "leave", "future", "replace", "team-mate",
+                "teammate", "driver", "rookie", "debut", "retire")),
+]
+
+
+def _hex(cfg, team_id, default=(0, 217, 255)):
+    h = (cfg.get("team_colours") or {}).get(team_id or "", "")
+    try:
+        return list(design.rgb(h)) if h else list(default)
+    except Exception:  # noqa: BLE001
+        return list(default)
+
+
+def choose_subject(cfg, snap, post, beats):
+    """Which 3D subject films this post: {"type": podium|lights|helmet|trophy|text|wing, "colours", "text"}."""
+    import re
+    if post.get("scene"):  # set by hand (queued scripts: meta "scene", "scene_text", "scene_colours")
+        return {"type": post["scene"], "text": post.get("scene_text"), "colours": post.get("scene_colours")}
+    pt = post["post_type"]
+    cols = [list(_rgb(b["colour"])) for b in beats if b.get("colour")]
+    hero_val = next((str(b.get("value")) for b in beats if b["kind"] == "stat" and b.get("value")), "")
+    if pt in ("race_result", "result_update", "sprint_result"):
+        return {"type": "podium", "colours": cols[:3]}
+    if pt in ("race_preview", "qualifying_result"):
+        return {"type": "lights"}
+    if pt == "season_countdown":
+        m = re.search(r"\d+", post.get("headline", "") + " " + hero_val)
+        return {"type": "text", "text": m.group(0) if m else "2027"} if m else {"type": "lights"}
+    if pt in ("driver_standings", "constructor_standings", "career_leaderboard"):
+        return {"type": "trophy", "colours": cols[:1]}
+    if pt == "head_to_head":
+        return {"type": "helmet", "colours": cols[:2] if len(cols) >= 2 else None}
+    if pt == "driver_report":
+        return {"type": "helmet", "colours": [_hex(cfg, post.get("_team_id"))]}
+    if pt == "team_report":
+        m = re.search(r"P(\d+)", post.get("headline", ""))
+        return {"type": "text", "text": f"P{m.group(1)}" if m else "2026", "colours": [_hex(cfg, post.get("_team_id"))]}
+    if pt == "on_this_day":
+        m = re.search(r"(19|20)\d\d", " ".join(str(b.get(k, "")) for b in beats for k in ("title", "value", "sub")))
+        return {"type": "text", "text": m.group(0) if m else "OTD"}
+    if pt == "stat_spotlight":
+        v = re.sub(r"[^0-9A-Za-z.%+]", "", hero_val)[:6]
+        return {"type": "text", "text": v} if v else {"type": "trophy"}
+    if pt == "news" and post.get("_story"):
+        st = post["_story"]
+        title = st.get("title", "").lower()
+        col = [_hex(cfg, st.get("team_id"))]
+        for kind, words in NEWS_TOPICS:
+            if any(w in title for w in words):
+                if kind == "fia":
+                    return {"type": "text", "text": "FIA", "colours": col}
+                return {"type": kind, "colours": col}
+        if st.get("kind") == "team":
+            return {"type": "text", "text": st.get("name", "F1").split()[0].upper()[:8], "colours": col}
+        return {"type": "helmet", "colours": col}
+    return {"type": "trophy", "colours": cols[:1]}
+
+
 # ---------------------------------------------------------------------------- render
 def render(cfg, snap, post, out_path, audio=None, track_name=None, script=None):
     """script: optional hand-written {"lines": [...], "beats": [...]} used instead of the auto script."""
@@ -132,7 +198,10 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, script=None):
         else [0, 0.85, 1]
     stats = [b for b in beats if b["kind"] == "stat"]
     bars = [{"frac": b["frac"], "colour": list(_rgb(b.get("colour")))} for b in stats if b.get("frac") is not None]
-    spec = dict(out=str(work / "shots"), accent=accent, bars=bars if len(bars) >= 2 else [],
+    subject = choose_subject(cfg, snap, post, beats)
+    print(f"3D subject: {subject}")
+    spec = dict(out=str(work / "shots"), accent=accent, bars=bars if len(bars) >= 2 else [], hero=subject,
+                font=str(ROOT / "fonts" / "Anton-Regular.ttf"),
                 seed=hash(post["headline"]) % 1000, res_pct=rc.get("resolution_percent", 66),
                 samples=rc.get("samples", 10), hero_frames=54, second_frames=45)
     (work / "spec.json").write_text(json.dumps(spec))
