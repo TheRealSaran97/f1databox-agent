@@ -1,0 +1,57 @@
+{
+  "lines": [
+    "P10: Aston Martin's 2026.",
+    "P10 2026 constructors' championship.",
+    "Points, 7.",
+    "Wins, 0.",
+    "Grade Aston Martin's season out of 10. Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "say": "P10: Aston Martin's 2026.",
+      "title": "P10: ASTON MARTIN'S 2026",
+      "sub": "Team report card 2 of 11  \u00b7  7 pts"
+    },
+    {
+      "kind": "stat",
+      "say": "P10 2026 constructors' championship.",
+      "title": "2026 CONSTRUCTORS' CHAMPIONSHIP",
+      "value": "P10",
+      "sub": "",
+      "colour": null
+    },
+    {
+      "kind": "stat",
+      "say": "Points, 7.",
+      "title": "POINTS",
+      "value": "7",
+      "sub": "",
+      "colour": [
+        34,
+        153,
+        113
+      ],
+      "frac": null
+    },
+    {
+      "kind": "stat",
+      "say": "Wins, 0.",
+      "title": "WINS",
+      "value": "0",
+      "sub": "",
+      "colour": [
+        34,
+        153,
+        113
+      ],
+      "frac": null
+    },
+    {
+      "kind": "cta",
+      "say": "Grade Aston Martin's season out of 10. Follow F1 DataBox.",
+      "title": "GRADE ASTON MARTIN'S SEASON OUT OF 10",
+      "sub": "FOLLOW @F1.DATABOX"
+    }
+  ]
+}

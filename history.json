@@ -357,5 +357,20 @@
       "warns",
       "won't"
     ]
+  },
+  {
+    "date": "2026-12-15",
+    "time": "20:02",
+    "kind": "daily",
+    "post_type": "team_report",
+    "format": "reel",
+    "metric": null,
+    "season": 2026,
+    "round": 23,
+    "headline": "P10: Aston Martin's 2026",
+    "music": "epic",
+    "media_id": "18072684374791599",
+    "permalink": "https://www.instagram.com/reel/Dg-TdipBLEF/",
+    "subject": "aston_martin"
   }
 ]
