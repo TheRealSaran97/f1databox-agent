@@ -574,7 +574,7 @@ def post_queue(cfg, history, now, args):
     d, meta = ready[0]
     if meta.get("build") == "explained" and not (d / "script.json").exists():
         # research this week's headlines and build the F1 Explained Reel here, on the runner
-        post = explained.build(cfg, history, now)
+        post = explained.build(cfg, history, now, meta.get("topic"))
         r = post["_research"]
         log(f"F1 Explained: researched headlines -> '{r['topic']}' ({r['headline_matches']} matches; {r['headline'] or 'no headline'})")
         (d / "script.json").write_text(json.dumps(post["_script"], indent=2, ensure_ascii=False))

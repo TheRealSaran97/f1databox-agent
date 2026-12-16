@@ -207,7 +207,7 @@ def due(cfg, history, now):
     return not any(h.get("post_type") == "explained" and h["date"] >= week_ago for h in history)
 
 
-def research(cfg, history):
+def research(cfg, history, topic_id=None):
     """Pick the topic people are talking about: score each topic by how many of this week's headlines
     mention it, skipping topics done in the last 6 weeks. Returns (topic, headline or None, score)."""
     recent = {h.get("subject") for h in history[-60:] if h.get("post_type") == "explained"}
@@ -220,15 +220,17 @@ def research(cfg, history):
         hits = [it for it in items if matches(it["title"], t["keywords"])]
         fresh = t["id"] not in recent
         best.append((fresh, len(hits), -i, t, hits))
+    if topic_id:  # topic chosen by hand: still look for a genuinely matching headline
+        best = [b for b in best if b[3]["id"] == topic_id] or best
     best.sort(key=lambda b: (b[0], b[1], b[2]), reverse=True)
     fresh, score, _, topic, hits = best[0]
     headline = max(hits, key=lambda it: it["when"]) if hits else None
     return topic, headline, score
 
 
-def build(cfg, history, now):
+def build(cfg, history, now, topic_id=None):
     """The post dict for the explained Reel, with its own script, scene and caption."""
-    topic, headline, score = research(cfg, history)
+    topic, headline, score = research(cfg, history, topic_id)
     beats, lines = [], []
     for kind, title, value, sub, say in topic["beats"]:
         b = {"kind": kind, "title": title, "sub": sub, "say": say}
