@@ -699,6 +699,9 @@ def main():
 
     if post_queue(cfg, history, now, args):
         return
+    if not cfg.get("auto_posts", True):  # script-only mode: the user sends a script, it's queued, the agent films it
+        log("Script-only mode (auto_posts: false): nothing queued, so nothing to post.")
+        return
 
     log("Fetching live F1 data...")
     try:

@@ -35,6 +35,9 @@ news:
 # ---- Format per post type: reel | carousel | image ----
 # Reels reach the most new people; carousels get the most saves and engagement.
 # If a Reel or carousel fails for any reason, the agent falls back to a single image.
+auto_posts: false             # false = script-only mode (from 16 Dec): the agent posts only what's in queue/
+                              # (scripts the user sends, fact-checked, filmed in Blender). true = automatic daily/news/results posts.
+
 explained:                   # weekly "F1 Explained" Reel (explained.py): researches the week's headlines,
   enabled: true              # picks the hottest rule/tech topic, then script + Blender scene + voiceover
   weekday: 2                 # 0 = Monday ... 2 = Wednesday; replaces that day's daily post
