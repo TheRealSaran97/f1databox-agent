@@ -572,6 +572,15 @@ def post_queue(cfg, history, now, args):
     if not ready:
         return False
     d, meta = ready[0]
+    if meta.get("build") == "explained" and not (d / "script.json").exists():
+        # research this week's headlines and build the F1 Explained Reel here, on the runner
+        post = explained.build(cfg, history, now)
+        r = post["_research"]
+        log(f"F1 Explained: researched headlines -> '{r['topic']}' ({r['headline_matches']} matches; {r['headline'] or 'no headline'})")
+        (d / "script.json").write_text(json.dumps(post["_script"], indent=2, ensure_ascii=False))
+        (d / "caption.txt").write_text(post["caption"] + "\n\n" + " ".join("#" + t for t in post["hashtags"]))
+        meta.update(post_type="explained", headline=post["headline"], scene=post["scene"],
+                    scene_text=post.get("scene_text"), scene_colours=post.get("scene_colours"), subject=post["_subject"])
     caption = (d / "caption.txt").read_text().strip()[:2200]
     log(f"Queued Reel found: {d.name} | {meta.get('headline', '')}")
     video, cover = d / "reel.mp4", d / "cover.jpg"
@@ -626,6 +635,8 @@ def post_queue(cfg, history, now, args):
              "post_type": meta.get("post_type", "news"), "format": "reel", "metric": None,
              "season": meta.get("season"), "round": meta.get("round"), "headline": meta.get("headline", d.name),
              "music": meta.get("music"), "media_id": media_id, "permalink": link}
+    if meta.get("subject"):
+        entry["subject"] = meta["subject"]
     if meta.get("story_title"):
         entry.update(story_title=meta["story_title"], story_tokens=sorted(news._tokens(meta["story_title"])))
     history.append(entry)
