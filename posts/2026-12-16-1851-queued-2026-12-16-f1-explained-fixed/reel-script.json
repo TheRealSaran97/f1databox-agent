@@ -1,0 +1,53 @@
+{
+  "lines": [
+    "Why do Formula 1 wings now open on every straight?",
+    "Since 2026, both the front and the rear wings move.",
+    "In Straight Mode they open in marked zones to cut drag, and every driver can use it.",
+    "The moment a driver brakes or lifts, the car snaps back to Corner Mode for maximum grip.",
+    "And for 2027, the switch must happen in 300 milliseconds, down from 400.",
+    "Should F1 keep active aero? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "WINGS THAT MOVE",
+      "sub": "In the news \u00b7 via Autosport",
+      "say": "Why do Formula 1 wings now open on every straight?",
+      "quote": "Early race debut made for upside-down rear wing prototype on Haas F1 car"
+    },
+    {
+      "kind": "stat",
+      "title": "SINCE 2026",
+      "sub": "Both wings change angle",
+      "say": "Since 2026, both the front and the rear wings move.",
+      "value": "FRONT + REAR"
+    },
+    {
+      "kind": "stat",
+      "title": "STRAIGHT MODE",
+      "sub": "Marked zones, every driver, no 1-second rule",
+      "say": "In Straight Mode they open in marked zones to cut drag, and every driver can use it.",
+      "value": "LOW DRAG"
+    },
+    {
+      "kind": "stat",
+      "title": "CORNER MODE",
+      "sub": "Back the moment the driver brakes or lifts",
+      "say": "The moment a driver brakes or lifts, the car snaps back to Corner Mode for maximum grip.",
+      "value": "MAX GRIP"
+    },
+    {
+      "kind": "stat",
+      "title": "2027",
+      "sub": "Switch time, down from 400 ms, both ways",
+      "say": "And for 2027, the switch must happen in 300 milliseconds, down from 400.",
+      "value": "300 MS"
+    },
+    {
+      "kind": "cta",
+      "title": "SHOULD F1 KEEP ACTIVE AERO?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "Should F1 keep active aero? Follow F1 DataBox."
+    }
+  ]
+}
