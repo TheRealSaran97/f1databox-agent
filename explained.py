@@ -9,6 +9,7 @@ news feeds, scores each topic by matching headlines, and picks the hottest one i
 recently. The best matching headline is quoted (max 15 words, with credit) as "in the news".
 Then it builds the script, the Blender scene and the voiceover for that topic."""
 import datetime as dt
+import re
 
 import news
 
@@ -189,6 +190,12 @@ TOPICS = [
 ]
 
 
+def matches(title, keywords):
+    """Whole words/phrases only ("wing" must not match "following")."""
+    t = title.lower()
+    return any(re.search(r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])", t) for k in keywords)
+
+
 def due(cfg, history, now):
     """The explained Reel replaces the daily post on its weekday (default Wednesday), once a week."""
     ex = cfg.get("explained") or {}
@@ -210,7 +217,7 @@ def research(cfg, history):
         items = []
     best = []
     for i, t in enumerate(TOPICS):
-        hits = [it for it in items if any(k in it["title"].lower() for k in t["keywords"])]
+        hits = [it for it in items if matches(it["title"], t["keywords"])]
         fresh = t["id"] not in recent
         best.append((fresh, len(hits), -i, t, hits))
     best.sort(key=lambda b: (b[0], b[1], b[2]), reverse=True)
