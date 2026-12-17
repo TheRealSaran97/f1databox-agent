@@ -198,9 +198,14 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, script=None):
         else [0, 0.85, 1]
     stats = [b for b in beats if b["kind"] == "stat"]
     bars = [{"frac": b["frac"], "colour": list(_rgb(b.get("colour")))} for b in stats if b.get("frac") is not None]
+    bar_labels = [b.get("bar_label") or b["title"].split()[-1] for b in stats if b.get("frac") is not None]
+    if sc.get("bars"):  # a script can give the bars directly: [{"label", "value", "frac", "colour"}]
+        bars = [{"frac": x["frac"], "colour": list(_rgb(x.get("colour")))} for x in sc["bars"]]
+        bar_labels = [f"{x['label']} {x.get('value', '')}".strip() for x in sc["bars"]]
     subject = choose_subject(cfg, snap, post, beats)
     print(f"3D subject: {subject}")
-    spec = dict(out=str(work / "shots"), accent=accent, bars=bars if len(bars) >= 2 else [], hero=subject,
+    extra_shots = sc.get("shots") or []  # hand-written scripts: one 3D scene per story
+    spec = dict(out=str(work / "shots"), accent=accent, bars=bars if len(bars) >= 2 else [], hero=subject, shots=extra_shots,
                 font=str(ROOT / "fonts" / "Anton-Regular.ttf"),
                 seed=hash(post["headline"]) % 1000, res_pct=rc.get("resolution_percent", 66),
                 samples=rc.get("samples", 10), hero_frames=54, second_frames=45)
@@ -211,6 +216,7 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, script=None):
         raise RuntimeError("Blender render failed: " + (r.stderr or r.stdout)[-600:])
     print(f"Blender shots rendered in {time.time() - t_start:.0f}s")
     hero, second = Frames(work / "shots" / "hero"), Frames(work / "shots" / "second")
+    named = {x["name"]: Frames(work / "shots" / x["name"]) for x in extra_shots}
     layout = json.loads((work / "shots" / "layout.json").read_text())
 
     # 3. compose
@@ -232,14 +238,17 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, script=None):
             chunks.append((t + VO_OFF, t + dur + VO_OFF, p))
             t += dur
     stat_idx = [i for i, b in enumerate(beats) if b["kind"] == "stat"]
-    second_start = starts[stat_idx[0]] if stat_idx else None
+    bar_idx = [i for i in stat_idx if not beats[i].get("shot")]
+    second_start = starts[bar_idx[0]] if bar_idx else (starts[stat_idx[0]] if stat_idx else None)
     cy = tuple(design.RED)  # theme's brand accent (cyan theme -> electric cyan)
 
     def frame(t):
         bi = max(i for i, s in enumerate(starts) if s <= t)
         b = beats[bi]
         lt = t - starts[bi]
-        if b["kind"] == "hook":
+        if b.get("shot") in named:  # this story's own 3D scene, played from the start of the beat
+            img = _shade(named[b["shot"]].get(int(lt * FPS)))
+        elif b["kind"] == "hook":
             img = _shade(hero.get(int(t * FPS)))
         elif b["kind"] == "stat" and b.get("shot") == "hold":
             img = _shade(_kenburns(hero.get(10 ** 6), lt / 8.0, 1.0, 1.08))
@@ -276,11 +285,11 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, script=None):
                 ysub = 300 + f.size
             for k, ln in enumerate(_wrap(d, b.get("sub", ""), mont(36, 700), W - 160)[:2]):
                 d.text((W // 2, ysub + k * 48 + dy), ln, font=mont(36, 700), fill=(210, 222, 230, a), anchor="ma")
-            if layout.get("bars") and b.get("shot") != "hold":
+            if layout.get("bars") and b.get("shot") is None:
                 nb = len(layout["bars"])
-                cur = stat_idx.index(bi) if bi in stat_idx else -1
+                cur = -1 if sc.get("bars") else (stat_idx.index(bi) if bi in stat_idx else -1)
                 for k, (x, y) in enumerate(layout["bars"]):
-                    nm = (stats[k].get("bar_label") or stats[k]["title"].split()[-1]) if k < len(stats) else ""
+                    nm = bar_labels[k] if k < len(bar_labels) else ""
                     hi = k == cur
                     fnt = mont(30 if nb > 3 else 34, 800)
                     d.text((int(x * W), int(y * H) - 30), nm, font=fnt,

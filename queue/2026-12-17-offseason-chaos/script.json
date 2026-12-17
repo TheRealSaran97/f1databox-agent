@@ -1,0 +1,121 @@
+{
+  "lines": [
+    "The 2026 season ended eleven days ago, and the paddock is already in chaos.",
+    "First, Fred Vasseur has resigned as Ferrari boss. Hamilton and Leclerc paid tribute, CEO Benedetto Vigna is in interim charge, and earlier reports linked Christian Horner to the job.",
+    "At Red Bull, it's the end of an era. Max Verstappen's race engineer, Gianpiero Lambiase, has left the team, and joins McLaren as Chief Racing Officer after gardening leave.",
+    "And the headline that reshaped the grid: Kimi Antonelli won the 2026 title with ten wins, the youngest world champion in Formula 1 history.",
+    "He finished on 442 points, 101 clear of Max Verstappen.",
+    "The 2027 season launches in Milan on February 18. So, who replaces Vasseur at Ferrari? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "F1 OFF-SEASON CHAOS",
+      "sub": "3 stories in 45 seconds",
+      "say": "The 2026 season ended eleven days ago, and the paddock is already in chaos."
+    },
+    {
+      "kind": "stat",
+      "shot": "ferrari",
+      "title": "VASSEUR QUITS FERRARI",
+      "value": "14 DEC",
+      "sub": "Vigna in interim charge \u00b7 new boss before 2027",
+      "say": "First, Fred Vasseur has resigned as Ferrari boss. Hamilton and Leclerc paid tribute, CEO Benedetto Vigna is in interim charge, and earlier reports linked Christian Horner to the job."
+    },
+    {
+      "kind": "stat",
+      "shot": "lambiase",
+      "title": "LAMBIASE LEAVES RED BULL",
+      "value": "TO McLAREN",
+      "sub": "Chief Racing Officer, after gardening leave",
+      "say": "At Red Bull, it's the end of an era. Max Verstappen's race engineer, Gianpiero Lambiase, has left the team, and joins McLaren as Chief Racing Officer after gardening leave."
+    },
+    {
+      "kind": "stat",
+      "shot": "trophy",
+      "title": "YOUNGEST EVER CHAMPION",
+      "value": "20 YRS",
+      "sub": "Antonelli broke Vettel's record",
+      "say": "And the headline that reshaped the grid: Kimi Antonelli won the 2026 title with ten wins, the youngest world champion in Formula 1 history."
+    },
+    {
+      "kind": "stat",
+      "title": "FINAL STANDINGS",
+      "value": "+101",
+      "sub": "Antonelli 442 \u00b7 Verstappen 341",
+      "say": "He finished on 442 points, 101 clear of Max Verstappen."
+    },
+    {
+      "kind": "cta",
+      "title": "WHO TAKES FERRARI?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "The 2027 season launches in Milan on February 18. So, who replaces Vasseur at Ferrari? Follow F1 DataBox."
+    }
+  ],
+  "shots": [
+    {
+      "name": "ferrari",
+      "type": "text",
+      "text": "RESIGNED",
+      "colours": [
+        [
+          220,
+          0,
+          0
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "lambiase",
+      "type": "headset",
+      "colours": [
+        [
+          30,
+          65,
+          255
+        ],
+        [
+          255,
+          128,
+          0
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "trophy",
+      "type": "trophy",
+      "colours": [
+        [
+          0,
+          210,
+          190
+        ]
+      ],
+      "frames": 40
+    }
+  ],
+  "bars": [
+    {
+      "label": "ANTONELLI",
+      "value": "442",
+      "frac": 1.0,
+      "colour": [
+        0,
+        210,
+        190
+      ]
+    },
+    {
+      "label": "VERSTAPPEN",
+      "value": "341",
+      "frac": 0.7714932126696833,
+      "colour": [
+        30,
+        65,
+        255
+      ]
+    }
+  ]
+}

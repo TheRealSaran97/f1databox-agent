@@ -352,8 +352,57 @@ def build_tyre():
     return (0, 0, 0.02), animate
 
 
+def build_headset():
+    """Race engineer's radio headset; ear cups in two colours (e.g. old team -> new team)."""
+    root = bpy.data.objects.new("headset", None)
+    bpy.context.collection.objects.link(root)
+    root.location = (0, 0, 0.05)
+    dark = mat("hs", (0.03, 0.032, 0.036, 1), 0.5, 0.3)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.24, minor_radius=0.022, major_segments=64, location=(0, 0, 0),
+                                     rotation=(math.radians(90), 0, 0))
+    band = bpy.context.object
+    bm = bmesh.new()
+    bm.from_mesh(band.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < -0.02], context="VERTS")  # keep the top arc
+    bm.to_mesh(band.data)
+    bm.free()
+    band.data.materials.append(dark)
+    c1 = COLS[0]
+    c2 = COLS[1] if len(COLS) > 1 else COLS[0]
+    parts = [band]
+    for sx, col in ((-1, c1), (1, c2)):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.1, depth=0.07, location=(sx * 0.25, 0, -0.03),
+                                            rotation=(0, math.radians(90), 0))
+        cup = bpy.context.object
+        cup.data.materials.append(dark)
+        bevel(cup, 0.01)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.085, minor_radius=0.012, location=(sx * 0.29, 0, -0.03),
+                                         rotation=(0, math.radians(90), 0))
+        ring = bpy.context.object
+        ring.data.materials.append(mat("cupglow", col, 0.2, 0.3, 4))
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.07, depth=0.012, location=(sx * 0.292, 0, -0.03),
+                                            rotation=(0, math.radians(90), 0))
+        cap = bpy.context.object
+        cap.data.materials.append(mat("cap", col, 0.6, 0.25))
+        parts += [cup, ring, cap]
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.008, depth=0.26, location=(-0.22, -0.12, -0.08),
+                                        rotation=(math.radians(90), 0, math.radians(-25)))
+    boom = bpy.context.object
+    boom.data.materials.append(dark)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.022, location=(-0.17, -0.24, -0.08))
+    mic = bpy.context.object
+    mic.data.materials.append(glow(ACCENT, 3))
+    for o in parts + [boom, mic]:
+        o.parent = root
+
+    def animate(f0=1):
+        key(root, "rotation_euler", f0, (0, 0, math.radians(-40)))
+        key(root, "rotation_euler", f0 + 55, (0, 0, math.radians(25)))
+    return (0, 0, 0.05), animate
+
+
 BUILD = {"podium": build_podium, "lights": build_lights, "helmet": build_helmet, "trophy": build_trophy,
-         "text": build_text, "wing": build_wing_hero, "tyre": build_tyre}
+         "text": build_text, "wing": build_wing_hero, "tyre": build_tyre, "headset": build_headset}
 # Cameras look from the -y side (fronts of steps, lamps, visors and text face -y); the wing faces +y.
 CAMS = {
     "podium": [((1.7, -5.2, 2.0), (1.0, -4.2, 1.5), (0, 0, 0.55)), ((-1.8, -5.0, 1.6), (-1.0, -4.1, 1.3), (0, 0, 0.5))],
@@ -362,11 +411,20 @@ CAMS = {
     "helmet2": [((0.9, -3.6, 0.8), (0.45, -3.0, 0.6), (0, 0, 0.3)), ((-1.0, -3.5, 0.5), (-0.5, -2.9, 0.45), (0, 0, 0.28))],
     "trophy": [((0.6, -3.3, 1.0), (0.3, -2.7, 0.75), (0, 0, 0.45)), ((-0.7, -3.2, 0.4), (-0.35, -2.6, 0.5), (0, 0, 0.42))],
     "text": [((1.3, -4.3, 1.3), (0.6, -3.6, 0.95), (0, 0, 0.6)), ((-1.3, -4.2, 0.6), (-0.6, -3.5, 0.75), (0, 0, 0.58))],
+    "headset": [((0.5, -2.4, 0.55), (0.25, -1.9, 0.35), (0, 0, 0.12)), ((-0.6, -2.3, 0.3), (-0.3, -1.8, 0.25), (0, 0, 0.1))],
     "tyre": [((0.9, -2.9, 0.7), (0.45, -2.3, 0.45), (0, 0, 0.12)), ((-1.0, -2.8, 0.3), (-0.5, -2.2, 0.3), (0, 0, 0.1))],
     "wing": [((3.3, 3.0, 1.7), (2.0, 1.7, 0.95), (0, -0.18, 0.12)), ((-3.2, 2.9, 1.5), (-2.0, 1.75, 0.9), (0, -0.18, 0.12))],
 }
 if HT not in BUILD:
     HT = "wing"
+
+
+def set_subject(h):
+    """Point the builders at another subject (multi-shot Reels: one 3D scene per story)."""
+    global hero, HT, COLS
+    hero = h
+    HT = h.get("type", "wing") if h.get("type") in BUILD else "wing"
+    COLS = [rgba(c) for c in (h.get("colours") or [])] or [ACCENT]
 
 
 def ease_all():
@@ -396,6 +454,11 @@ def hero_shot(folder, frames, cam_i):
 # Shot 1: the subject
 first_cam = rnd.randrange(2)
 hero_shot("hero", spec.get("hero_frames", 54), first_cam)
+# Extra named shots (one per story), when the script asks for them
+for i, extra in enumerate(spec.get("shots") or []):
+    set_subject(extra)
+    hero_shot(extra["name"], extra.get("frames", 48), first_cam + 1 + i)
+set_subject(spec.get("hero") or {"type": "wing"})
 
 # Shot 2: data bars (when the post has numbers to compare), else the subject from another angle
 bars = spec.get("bars") or []
