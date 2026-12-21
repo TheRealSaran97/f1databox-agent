@@ -79,7 +79,7 @@ def collect(cfg, history, now, ig, log=print):
         data["posts"][mid] = {
             "date": h["date"], "time": h.get("time"), "post_type": h.get("post_type"), "kind": h.get("kind"),
             "subject": h.get("subject"), "scene": h.get("scene"), "headline": h.get("headline"),
-            "permalink": h.get("permalink"), "made_by": "user script" if h.get("by_user") else "agent",
+            "permalink": h.get("permalink"), "made_by": h.get("made_by") or ("user script" if h.get("by_user") else "agent"),
             "metrics": metrics, "checked": now.isoformat()}
         n += 1
     data["error"] = error

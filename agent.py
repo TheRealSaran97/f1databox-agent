@@ -677,7 +677,8 @@ def post_queue(cfg, history, now, args):
     if meta.get("subject"):
         entry["subject"] = meta["subject"]
     entry["scene"] = meta.get("scene")
-    entry["by_user"] = meta.get("build") != "explained"  # hand-written scripts / videos vs agent-built
+    entry["made_by"] = meta.get("made_by") or ("agent" if meta.get("build") == "explained" else "user script")
+    entry["by_user"] = entry["made_by"] == "user script"
     if meta.get("story_title"):
         entry.update(story_title=meta["story_title"], story_tokens=sorted(news._tokens(meta["story_title"])))
     history.append(entry)
