@@ -9,7 +9,7 @@ theme: cyan                # classic (black/red) | cyan | lime | amber
 
 # Trial Reels: show new Reels to non-followers first; Instagram shares them with followers
 # automatically if they perform well (SS_PERFORMANCE). May require account eligibility.
-trial_reels: false
+trial_reels: true
 
 # ---- When to post ----
 daily_post_hour: 20        # one regular post per day, at/after this hour (display_timezone)
@@ -35,8 +35,9 @@ news:
 # ---- Format per post type: reel | carousel | image ----
 # Reels reach the most new people; carousels get the most saves and engagement.
 # If a Reel or carousel fails for any reason, the agent falls back to a single image.
-auto_posts: false             # false = script-only mode (from 16 Dec): the agent posts only what's in queue/
-                              # (scripts the user sends, fact-checked, filmed in Blender). true = automatic daily/news/results posts.
+auto_posts: fill_in           # fill_in (from 21 Dec): the user's scripts (queue/) come first; on days without one,
+                              # the agent makes the 8 PM daily Reel itself (+ race results in season). No news slot.
+                              # false = script-only. true = everything automatic (daily + news + results).
 
 explained:                   # weekly "F1 Explained" Reel (explained.py): researches the week's headlines,
   enabled: true              # picks the hottest rule/tech topic, then script + Blender scene + voiceover

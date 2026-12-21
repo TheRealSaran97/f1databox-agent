@@ -340,7 +340,7 @@ class Instagram:
                            children=",".join(children), caption=caption)["id"]
         return self.publish(parent)
 
-    def reel(self, video_path, caption, cover_url=None, audio_name=None, thumb_offset_ms=None):
+    def reel(self, video_path, caption, cover_url=None, audio_name=None, thumb_offset_ms=None, trial=None):
         params = dict(media_type="REELS", upload_type="resumable", caption=caption, share_to_feed="true")
         if cover_url:
             params["cover_url"] = cover_url
@@ -348,7 +348,7 @@ class Instagram:
             params["thumb_offset"] = str(int(thumb_offset_ms))
         if audio_name:
             params["audio_name"] = audio_name[:60]  # names our original sound (shown on the Reel)
-        if self.cfg.get("trial_reels"):
+        if self.cfg.get("trial_reels") if trial is None else trial:
             params["trial_params"] = json.dumps({"graduation_strategy": "SS_PERFORMANCE"})
         made = self.call("POST", f"{self.uid}/media", **params)
         container = made["id"]
@@ -666,7 +666,7 @@ def post_queue(cfg, history, now, args):
             except Exception as e:  # noqa: BLE001
                 log(f"End-card cover skipped ({e})")
         media_id, link = ig.reel(video, caption, cover_url, audio_name=meta.get("audio_name", "F1 Databox - Original"),
-                                 thumb_offset_ms=thumb_ms)
+                                 thumb_offset_ms=thumb_ms, trial=False)  # the user's own scripts go to everyone
     entry = {"date": now.date().isoformat(), "time": f"{now:%H:%M}", "kind": meta.get("kind", "queued"),
              "post_type": meta.get("post_type", "news"), "format": "reel", "metric": None,
              "season": meta.get("season"), "round": meta.get("round"), "headline": meta.get("headline", d.name),
@@ -735,7 +735,7 @@ def main():
 
     if post_queue(cfg, history, now, args):
         return
-    if not cfg.get("auto_posts", True):  # script-only mode: the user sends a script, it's queued, the agent films it
+    if cfg.get("auto_posts", True) is False:  # script-only mode: the user sends a script, it's queued, the agent films it
         log("Script-only mode (auto_posts: false): nothing queued, so nothing to post.")
         return
 
@@ -763,6 +763,8 @@ def main():
     story = None
     if kind != "event":
         due, why = news_due(cfg, snap, history, now, args.force)
+        if cfg.get("auto_posts") == "fill_in":  # fill-in mode: no extra news slot, only the daily post
+            due = False
         if due:
             try:
                 story = find_story(cfg, snap, history)
