@@ -1,0 +1,15 @@
+{
+  "kind": "daily",
+  "post_type": "news",
+  "headline": "Audi's 2027 engine move: the 16:1 compression trick",
+  "scene": "engine",
+  "scene_text": null,
+  "accent": [
+    0,
+    217,
+    255
+  ],
+  "season": 2026,
+  "cover_download": "https://export-download.canva.com/2pe1U/DAHeXb2pe1U/-1/0/0001-1520490841299174690.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQYCGKMUH7IWBH45X%2F20261220%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261220T194434Z&X-Amz-Expires=69405&X-Amz-Signature=b8d7fb2f8fa2a58cf53da4423e2129150462ac11dc87049a69564de2507a1ceb&X-Amz-SignedHeaders=host%3Bx-amz-expected-bucket-owner&response-expires=Mon%2C%2021%20Dec%202026%2015%3A01%3A19%20GMT",
+  "canva_design": "DAHeXb2pe1U"
+}

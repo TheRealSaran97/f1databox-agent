@@ -401,8 +401,55 @@ def build_headset():
     return (0, 0, 0.05), animate
 
 
+def build_engine():
+    """Cutaway cylinder with a firing piston. heat: cold (blue, stays under the 16:1 line),
+    hot (orange, rises past it) or warm (goes from cold to hot during the shot)."""
+    heat = hero.get("heat", "warm")
+    steel = mat("bore", (0.18, 0.19, 0.21, 1), 0.9, 0.3)
+    bore = lathe([(0.2, -0.32), (0.25, -0.32), (0.25, 0.36), (0.2, 0.36), (0.2, -0.32)], steel, steps=64, name="bore")
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.5, 0))
+    cut = bpy.context.object
+    cut.scale = (1.2, 1.0, 1.6)
+    m = bore.modifiers.new("cutaway", "BOOLEAN")
+    m.operation, m.object = "DIFFERENCE", cut
+    cut.hide_render = cut.hide_viewport = True
+    head = bevel(cube((0, 0.06, 0.4), (0.62, 0.42, 0.08), mat("head", (0.05, 0.055, 0.06, 1), 0.7, 0.3), "head"), 0.01)
+    del head
+    # the 16:1 limit: a glowing line around the bore
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.205, minor_radius=0.006, location=(0, 0, 0.2))
+    bpy.context.object.data.materials.append(mat("limit", (1, 1, 1, 1), 0, 0.4, 6))
+    root = bpy.data.objects.new("piston", None)
+    bpy.context.collection.objects.link(root)
+    pm = mat("piston", (0.55, 0.57, 0.6, 1), 0.9, 0.25)
+    bsdf = pm.node_tree.nodes["Principled BSDF"]
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.192, depth=0.14, location=(0, 0, 0))
+    crown = bpy.context.object
+    crown.data.materials.append(pm)
+    bevel(crown, 0.01)
+    for z in (0.035, 0.0, -0.035):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.193, minor_radius=0.005, location=(0, 0, z))
+        bpy.context.object.data.materials.append(mat("ring", (0.1, 0.1, 0.1, 1), 1, 0.3))
+        bpy.context.object.parent = root
+    rod = cube((0, 0, -0.22), (0.06, 0.05, 0.32), mat("rod", (0.3, 0.31, 0.33, 1), 1, 0.3), "rod")
+    crown.parent = rod.parent = root
+    cold, hot = (0.1, 0.45, 1.0, 1), (1.0, 0.35, 0.03, 1)
+
+    def animate(f0=1, n=54):
+        bot = -0.05
+        for i in range(0, n + 6, 6):
+            p = min(1, i / max(n - 10, 1)) if heat == "warm" else (1 if heat == "hot" else 0)
+            top = 0.17 + 0.11 * p  # crown top: just under the line cold, clearly past it hot
+            key(root, "location", f0 + i, (0, 0, top - 0.07 if (i // 6) % 2 == 0 else bot))
+        for f, p in ((f0, 0 if heat != "hot" else 1), (f0 + n - 10, 0 if heat == "cold" else 1)):
+            bsdf.inputs["Emission Color"].default_value = hot if p else cold
+            bsdf.inputs["Emission Color"].keyframe_insert("default_value", frame=f)
+            bsdf.inputs["Emission Strength"].default_value = 1.6
+            bsdf.inputs["Emission Strength"].keyframe_insert("default_value", frame=f)
+    return (0, 0, 0.1), animate
+
+
 BUILD = {"podium": build_podium, "lights": build_lights, "helmet": build_helmet, "trophy": build_trophy,
-         "text": build_text, "wing": build_wing_hero, "tyre": build_tyre, "headset": build_headset}
+         "text": build_text, "wing": build_wing_hero, "tyre": build_tyre, "headset": build_headset, "engine": build_engine}
 # Cameras look from the -y side (fronts of steps, lamps, visors and text face -y); the wing faces +y.
 CAMS = {
     "podium": [((1.7, -5.2, 2.0), (1.0, -4.2, 1.5), (0, 0, 0.55)), ((-1.8, -5.0, 1.6), (-1.0, -4.1, 1.3), (0, 0, 0.5))],
@@ -411,6 +458,7 @@ CAMS = {
     "helmet2": [((0.9, -3.6, 0.8), (0.45, -3.0, 0.6), (0, 0, 0.3)), ((-1.0, -3.5, 0.5), (-0.5, -2.9, 0.45), (0, 0, 0.28))],
     "trophy": [((0.6, -3.3, 1.0), (0.3, -2.7, 0.75), (0, 0, 0.45)), ((-0.7, -3.2, 0.4), (-0.35, -2.6, 0.5), (0, 0, 0.42))],
     "text": [((1.3, -4.3, 1.3), (0.6, -3.6, 0.95), (0, 0, 0.6)), ((-1.3, -4.2, 0.6), (-0.6, -3.5, 0.75), (0, 0, 0.58))],
+    "engine": [((0.7, -2.7, 0.85), (0.4, -2.15, 0.6), (0, 0, 0.08)), ((-0.75, -2.6, 0.6), (-0.42, -2.1, 0.45), (0, 0, 0.06))],
     "headset": [((0.5, -2.4, 0.55), (0.25, -1.9, 0.35), (0, 0, 0.12)), ((-0.6, -2.3, 0.3), (-0.3, -1.8, 0.25), (0, 0, 0.1))],
     "tyre": [((0.9, -2.9, 0.7), (0.45, -2.3, 0.45), (0, 0, 0.12)), ((-1.0, -2.8, 0.3), (-0.5, -2.2, 0.3), (0, 0, 0.1))],
     "wing": [((3.3, 3.0, 1.7), (2.0, 1.7, 0.95), (0, -0.18, 0.12)), ((-3.2, 2.9, 1.5), (-2.0, 1.75, 0.9), (0, -0.18, 0.12))],
@@ -445,7 +493,10 @@ def hero_shot(folder, frames, cam_i):
     cams = CAMS["helmet2" if HT == "helmet" and len(COLS) >= 2 else HT]
     a, b, tgt = cams[cam_i % len(cams)]
     cam_move(co, 1, a, frames, b, tgt)
-    animate(1)
+    if HT == "engine":
+        animate(1, frames)
+    else:
+        animate(1)
     if HT != "lights":
         ease_all()
     render(folder, range(1, frames + 1))

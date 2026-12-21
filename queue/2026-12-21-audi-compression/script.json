@@ -1,0 +1,133 @@
+{
+  "lines": [
+    "If you can't beat them, join them. For 2027, Audi will raise its compression ratio, the trick Mercedes and Red Bull used this season.",
+    "For 2026, F1 cut the limit from 18 to 1 down to 16 to 1. But at first, the FIA only measured it with the engine cold.",
+    "Mercedes and Red Bull used parts that expand with heat. Cold, it passes at 16 to 1. Hot, it creeps towards 18.",
+    "Mercedes says that's worth one or two horsepower. Outside estimates say around 13.",
+    "Rivals pushed the FIA to act. From 2027, the ratio is measured only hot, at 130 degrees.",
+    "So Audi, whose engine was built for a lower ratio, can now raise it, says Mattia Binotto.",
+    "Smart engineering, or bending the rules? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "AUDI'S 2027 ENGINE MOVE",
+      "sub": "The 16:1 compression trick, explained",
+      "say": "If you can't beat them, join them. For 2027, Audi will raise its compression ratio, the trick Mercedes and Red Bull used this season."
+    },
+    {
+      "kind": "stat",
+      "shot": "rule",
+      "title": "THE LIMIT",
+      "value": "16:1",
+      "sub": "Down from 18:1 · measured cold until 1 June",
+      "say": "For 2026, F1 cut the limit from 18 to 1 down to 16 to 1. But at first, the FIA only measured it with the engine cold."
+    },
+    {
+      "kind": "stat",
+      "shot": "trick",
+      "title": "THE TRICK",
+      "value": "HOT = MORE",
+      "sub": "Parts expand with heat · up to ~18:1 on track",
+      "say": "Mercedes and Red Bull used parts that expand with heat. Cold, it passes at 16 to 1. Hot, it creeps towards 18."
+    },
+    {
+      "kind": "stat",
+      "title": "WORTH HOW MUCH?",
+      "value": "2 vs 13 HP",
+      "sub": "Mercedes' claim vs outside estimates",
+      "say": "Mercedes says that's worth one or two horsepower. Outside estimates say around 13."
+    },
+    {
+      "kind": "stat",
+      "shot": "fix",
+      "title": "THE FIX",
+      "value": "130°C",
+      "sub": "Hot checks from 1 June 2026 · hot only from 2027",
+      "say": "Rivals pushed the FIA to act. From 2027, the ratio is measured only hot, at 130 degrees."
+    },
+    {
+      "kind": "stat",
+      "shot": "audi",
+      "title": "AUDI'S 2027 MOVE",
+      "value": "RAISE IT",
+      "sub": "Higher compression for 2027 (Binotto)",
+      "say": "So Audi, whose engine was built for a lower ratio, can now raise it, says Mattia Binotto."
+    },
+    {
+      "kind": "cta",
+      "title": "SMART ENGINEERING OR BENDING THE RULES?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "Smart engineering, or bending the rules? Follow F1 DataBox."
+    }
+  ],
+  "shots": [
+    {
+      "name": "rule",
+      "type": "text",
+      "text": "16:1",
+      "colours": [
+        [
+          0,
+          217,
+          255
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "trick",
+      "type": "engine",
+      "heat": "hot",
+      "frames": 40
+    },
+    {
+      "name": "audi",
+      "type": "text",
+      "text": "2027",
+      "colours": [
+        [
+          230,
+          230,
+          235
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "fix",
+      "type": "text",
+      "text": "HOT TEST",
+      "colours": [
+        [
+          255,
+          110,
+          30
+        ]
+      ],
+      "frames": 40
+    }
+  ],
+  "bars": [
+    {
+      "label": "MERCEDES CLAIM",
+      "value": "1-2 HP",
+      "frac": 0.15384615384615385,
+      "colour": [
+        0,
+        210,
+        190
+      ]
+    },
+    {
+      "label": "ESTIMATES",
+      "value": "~13 HP",
+      "frac": 1.0,
+      "colour": [
+        255,
+        110,
+        30
+      ]
+    }
+  ]
+}

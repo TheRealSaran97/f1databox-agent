@@ -613,6 +613,15 @@ def post_queue(cfg, history, now, args):
             log(f"Queued script failed to render ({str(e)[:300]}); posting the normal Reel instead")
             (d / "meta.json").rename(d / "meta.failed.json")  # don't retry every run
             return False
+    if meta.get("cover_download") and not (d / "cover.jpg").exists():  # e.g. a Canva export link
+        try:
+            r = requests.get(meta["cover_download"], timeout=60)
+            r.raise_for_status()
+            (d / "cover.jpg").write_bytes(r.content)
+            cover, rendered_cover = d / "cover.jpg", True
+            log("Downloaded the cover (Canva export)")
+        except Exception as e:  # noqa: BLE001
+            log(f"Cover download failed ({e}); using the Reel's own cover")
     if args.dry_run:
         return True
     ig = Instagram(cfg)
