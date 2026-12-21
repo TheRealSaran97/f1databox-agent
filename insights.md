@@ -1,0 +1,10 @@
+# What's working (Instagram Insights)
+
+Updated: 2026-12-21T19:32:24.718137+05:30
+
+**Insights blocked:** the access token can't read insights. Error: `Instagram API error 400: {"error":{"message":"(#10) Application does not have permission for this action","code":10,"type":"OAuthException","fbtrace_id":"A-I0F9H02HHazwE6u_wDSIZ"}}`
+
+**Followers:** 7
+
+
+Score = 45% views vs your median + 35% engagement (likes, 2×comments, 3×shares, 3×saves per view) vs your median + 20% followers gained that day. 1.0 = an average Reel for this account.

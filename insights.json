@@ -1,0 +1,13 @@
+{
+  "posts": {},
+  "followers": [
+    {
+      "date": "2026-12-21",
+      "count": 7,
+      "at": "2026-12-21T19:32:24.718137+05:30"
+    }
+  ],
+  "scores": {},
+  "updated": "2026-12-21T19:32:24.718137+05:30",
+  "error": "Instagram API error 400: {\"error\":{\"message\":\"(#10) Application does not have permission for this action\",\"code\":10,\"type\":\"OAuthException\",\"fbtrace_id\":\"A-I0F9H02HHazwE6u_wDSIZ\"}}"
+}
