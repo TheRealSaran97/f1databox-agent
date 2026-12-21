@@ -203,6 +203,7 @@ def render(cfg, snap, post, out_path, audio=None, track_name=None, script=None):
         bars = [{"frac": x["frac"], "colour": list(_rgb(x.get("colour")))} for x in sc["bars"]]
         bar_labels = [f"{x['label']} {x.get('value', '')}".strip() for x in sc["bars"]]
     subject = choose_subject(cfg, snap, post, beats)
+    post["_scene"] = subject.get("type")
     print(f"3D subject: {subject}")
     extra_shots = sc.get("shots") or []  # hand-written scripts: one 3D scene per story
     spec = dict(out=str(work / "shots"), accent=accent, bars=bars if len(bars) >= 2 else [], hero=subject, shots=extra_shots,

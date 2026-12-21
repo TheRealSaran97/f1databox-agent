@@ -24,6 +24,7 @@ import yaml
 
 import design
 import explained
+import insights
 import f1data
 import health
 import news
@@ -557,6 +558,8 @@ def history_entry(snap, post, now, kind, fmt, media_id, link):
                      sources=post["_story"]["sources"])
     if pt in ("race_result", "result_update") and snap.get("last_race"):
         entry["fingerprint"] = fingerprint(snap["last_race"]["results"])
+    if post.get("_scene"):
+        entry["scene"] = post["_scene"]  # which 3D subject filmed it (for the Insights loop)
     return entry
 
 
@@ -673,6 +676,8 @@ def post_queue(cfg, history, now, args):
              "music": meta.get("music"), "media_id": media_id, "permalink": link}
     if meta.get("subject"):
         entry["subject"] = meta["subject"]
+    entry["scene"] = meta.get("scene")
+    entry["by_user"] = meta.get("build") != "explained"  # hand-written scripts / videos vs agent-built
     if meta.get("story_title"):
         entry.update(story_title=meta["story_title"], story_tokens=sorted(news._tokens(meta["story_title"])))
     history.append(entry)
@@ -733,6 +738,19 @@ def main():
         log(f"Paused until {state['paused_until']} after Instagram error: {state.get('reason', '')[:160]}")
         return
 
+    if not args.dry_run and insights.due(now):  # learn what works: every 12 hours, never blocks posting
+        try:
+            data = insights.collect(cfg, history, now, Instagram(cfg), log)
+            if data.get("error"):
+                health.open_issue_once("📊 Insights need a permission", (
+                    "The agent can't read Reel insights yet, so it can't learn which Reels work.\n\n"
+                    "The access token needs the **instagram_business_manage_insights** permission "
+                    "(Meta app → Instagram API → permissions), then a new token in the `IG_ACCESS_TOKEN` secret.\n\n"
+                    f"Error: `{data['error'][:300]}`"))
+            else:
+                health.close_issue("📊 Insights need a permission", "Insights are being collected ✅")
+        except Exception as e:  # noqa: BLE001
+            log(f"Insights skipped: {str(e)[:200]}")
     if post_queue(cfg, history, now, args):
         return
     if cfg.get("auto_posts", True) is False:  # script-only mode: the user sends a script, it's queued, the agent films it
@@ -803,7 +821,7 @@ def main():
             log(f"F1 Explained failed ({e}); making the normal daily post")
     if kind == "daily" and not explained_post:
         while True:  # pick the post type, then fetch any extra data it needs
-            chosen = writer.choose(types, history)
+            chosen = insights.choose_weighted(types, history, now.date().isoformat()) or writer.choose(types, history)
             if chosen != "career_leaderboard":
                 break
             try:

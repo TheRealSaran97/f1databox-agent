@@ -325,7 +325,8 @@
       "style",
       "tests",
       "wing"
-    ]
+    ],
+    "by_user": true
   },
   {
     "date": "2026-12-14",
@@ -356,7 +357,8 @@
       "steiner",
       "warns",
       "won't"
-    ]
+    ],
+    "by_user": true
   },
   {
     "date": "2026-12-15",
@@ -415,7 +417,8 @@
     "headline": "F1 off-season chaos: Vasseur, Lambiase, Antonelli",
     "music": null,
     "media_id": "17921295810470621",
-    "permalink": "https://www.instagram.com/reel/DhDLI7op_Hk/"
+    "permalink": "https://www.instagram.com/reel/DhDLI7op_Hk/",
+    "by_user": true
   },
   {
     "date": "2026-12-21",
@@ -429,6 +432,7 @@
     "headline": "Audi's 2027 engine move: the 16:1 compression trick",
     "music": null,
     "media_id": "17876887167646465",
-    "permalink": "https://www.instagram.com/reel/DhNm8KPgYX7/"
+    "permalink": "https://www.instagram.com/reel/DhNm8KPgYX7/",
+    "by_user": true
   }
 ]

@@ -165,3 +165,17 @@ def weekly_report(cfg, history, snap, token_ok, token_detail, removed, now):
     requests.post(f"{API}/repos/{repo}/issues", headers=h, timeout=30,
                   json={"title": f"📊 Weekly health report ({now:%d %b})", "body": "\n".join(lines),
                         "labels": [REPORT_LABEL]})
+
+
+_weekly_report_base = weekly_report
+
+
+def weekly_report(cfg, history, snap, token_ok, token_detail, removed, now):  # noqa: F811
+    """Weekly report + a pointer to what's working (Insights loop)."""
+    import os
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if repo:
+        detail = f"{token_detail}\n\n📈 **What's working:** https://github.com/{repo}/blob/main/insights.md"
+    else:
+        detail = token_detail
+    return _weekly_report_base(cfg, history, snap, token_ok, detail, removed, now)

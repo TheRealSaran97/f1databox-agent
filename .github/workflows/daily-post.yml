@@ -67,6 +67,6 @@ jobs:
       - name: Save history
         if: always()
         run: |
-          for p in posts queue history.json state.json; do git add -A "$p" 2>/dev/null; done; true
+          for p in posts queue history.json state.json insights.json insights.md; do git add -A "$p" 2>/dev/null; done; true
           git commit -m "Post log $(date -u +%F)" || echo "nothing to commit"
           git push || (git pull --rebase && git push) || true
