@@ -634,6 +634,10 @@ def post_queue(cfg, history, now, args):
         if rendered_cover:
             try:
                 cover_url = host_files(cfg, [cover])[0]
+                for _ in range(12):  # a just-pushed file takes a moment to appear; Instagram fails if it can't fetch it
+                    if requests.head(cover_url, timeout=15).status_code == 200:
+                        break
+                    time.sleep(10)
             except Exception as e:  # noqa: BLE001
                 log(f"Cover upload skipped: {e}")
         elif cover.exists() and os.environ.get("GITHUB_REPOSITORY"):  # already committed: serve it straight from the repo
