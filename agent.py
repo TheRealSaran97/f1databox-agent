@@ -340,10 +340,12 @@ class Instagram:
                            children=",".join(children), caption=caption)["id"]
         return self.publish(parent)
 
-    def reel(self, video_path, caption, cover_url=None, audio_name=None):
+    def reel(self, video_path, caption, cover_url=None, audio_name=None, thumb_offset_ms=None):
         params = dict(media_type="REELS", upload_type="resumable", caption=caption, share_to_feed="true")
         if cover_url:
             params["cover_url"] = cover_url
+        elif thumb_offset_ms is not None:  # cover = this frame of the video (used for the end-card cover)
+            params["thumb_offset"] = str(int(thumb_offset_ms))
         if audio_name:
             params["audio_name"] = audio_name[:60]  # names our original sound (shown on the Reel)
         if self.cfg.get("trial_reels"):
@@ -643,7 +645,28 @@ def post_queue(cfg, history, now, args):
         elif cover.exists() and os.environ.get("GITHUB_REPOSITORY"):  # already committed: serve it straight from the repo
             cover_url = (f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/"
                          f"{os.environ.get('GITHUB_REF_NAME', 'main')}/{cover.relative_to(ROOT).as_posix()}")
-        media_id, link = ig.reel(video, caption, cover_url, audio_name=meta.get("audio_name", "F1 Databox - Original"))
+        thumb_ms = None
+        if cover.exists() and not meta.get("no_end_card"):
+            # Instagram sometimes ignores cover_url, so the cover is also added as a 1-second end card and the
+            # Reel's cover is pointed at that frame. That way the right cover shows either way.
+            try:
+                carded = d / "reel-carded.mp4"
+                dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                            str(video)], capture_output=True, text=True, check=True).stdout.strip())
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-loop", "1", "-t", "1", "-i", str(cover),
+                                "-f", "lavfi", "-t", "1", "-i", "anullsrc=r=48000:cl=stereo", "-filter_complex",
+                                "[1:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,format=yuv420p[c];"
+                                "[0:v]fps=30,format=yuv420p,setsar=1[v];[v][0:a][c][2:a]concat=n=2:v=1:a=1[ov][oa]",
+                                "-map", "[ov]", "-map", "[oa]", "-c:v", "libx264", "-crf", "19", "-preset", "veryfast",
+                                "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(carded)],
+                               check=True)
+                video, thumb_ms = carded, int((dur + 0.5) * 1000)
+                cover_url = None  # use the end-card frame as the cover
+                log("Added the cover as a 1 s end card; Reel cover set to that frame")
+            except Exception as e:  # noqa: BLE001
+                log(f"End-card cover skipped ({e})")
+        media_id, link = ig.reel(video, caption, cover_url, audio_name=meta.get("audio_name", "F1 Databox - Original"),
+                                 thumb_offset_ms=thumb_ms)
     entry = {"date": now.date().isoformat(), "time": f"{now:%H:%M}", "kind": meta.get("kind", "queued"),
              "post_type": meta.get("post_type", "news"), "format": "reel", "metric": None,
              "season": meta.get("season"), "round": meta.get("round"), "headline": meta.get("headline", d.name),
