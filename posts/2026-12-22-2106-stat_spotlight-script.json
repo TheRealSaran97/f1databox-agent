@@ -1,0 +1,61 @@
+{
+  "lines": [
+    "Who leads F1 in this stat? Who finishes highest on average?",
+    "Andrea Kimi Antonelli: 3.3 Average finish (lower is better).",
+    "P2, Lewis Hamilton, 5.3.",
+    "P3, Max Verstappen, 5.83.",
+    "Did you expect this leaderboard? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "say": "Who leads F1 in this stat? Who finishes highest on average?",
+      "title": "WHO FINISHES HIGHEST ON AVERAGE?",
+      "sub": "Average finish (lower is better) in 2026, after round 23"
+    },
+    {
+      "kind": "stat",
+      "say": "Andrea Kimi Antonelli: 3.3 Average finish (lower is better).",
+      "title": "ANDREA KIMI ANTONELLI",
+      "value": "3.3",
+      "sub": "Average finish (lower is better)",
+      "colour": [
+        39,
+        244,
+        210
+      ]
+    },
+    {
+      "kind": "stat",
+      "say": "P2, Lewis Hamilton, 5.3.",
+      "title": "LEWIS HAMILTON",
+      "value": "5.3",
+      "sub": "Ferrari",
+      "colour": [
+        232,
+        0,
+        45
+      ],
+      "frac": 0.6226415094339622
+    },
+    {
+      "kind": "stat",
+      "say": "P3, Max Verstappen, 5.83.",
+      "title": "MAX VERSTAPPEN",
+      "value": "5.83",
+      "sub": "Red Bull",
+      "colour": [
+        54,
+        113,
+        198
+      ],
+      "frac": 0.5660377358490566
+    },
+    {
+      "kind": "cta",
+      "say": "Did you expect this leaderboard? Follow F1 DataBox.",
+      "title": "DID YOU EXPECT THIS LEADERBOARD?",
+      "sub": "FOLLOW @F1.DATABOX"
+    }
+  ]
+}
