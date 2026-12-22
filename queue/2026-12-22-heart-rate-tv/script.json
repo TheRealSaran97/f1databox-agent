@@ -1,0 +1,116 @@
+{
+  "lines": [
+    "Would you show millions of fans your heart rate? From 2027, F1 drivers can, live on TV.",
+    "In November, F1 signed a multi-year deal with wearable maker WHOOP. Its band is cleared by the FIA for racing.",
+    "From 2027, broadcasts will show what happens inside a driver's body, including heart rate.",
+    "The catch? It's opt in. Each driver decides.",
+    "Max Verstappen says he won't be involved: people don't need to know his heart rate. Charles Leclerc, a WHOOP ambassador, has no problem with it.",
+    "George Russell warns one driver's resting heart rate could sit 20 beats higher than another's, and fuel a bad story.",
+    "This week, McLaren's Zak Brown backed it, but says it's the drivers' choice.",
+    "Cool fan insight, or invasion of privacy? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "HEART RATE, LIVE ON TV",
+      "sub": "F1's 2027 plan, explained",
+      "say": "Would you show millions of fans your heart rate? From 2027, F1 drivers can, live on TV."
+    },
+    {
+      "kind": "stat",
+      "shot": "deal",
+      "title": "THE DEAL",
+      "value": "WHOOP",
+      "sub": "Multi-year F1 deal · announced 18 Nov 2026",
+      "say": "In November, F1 signed a multi-year deal with wearable maker WHOOP. Its band is cleared by the FIA for racing."
+    },
+    {
+      "kind": "stat",
+      "shot": "bpm",
+      "title": "WHAT YOU'LL SEE",
+      "value": "BPM",
+      "sub": "Inside the driver's body at key race moments",
+      "say": "From 2027, broadcasts will show what happens inside a driver's body, including heart rate."
+    },
+    {
+      "kind": "stat",
+      "title": "THE CATCH",
+      "value": "OPT-IN",
+      "sub": "Only drivers who consent appear",
+      "say": "The catch? It's opt in. Each driver decides."
+    },
+    {
+      "kind": "stat",
+      "shot": "split",
+      "title": "THE SPLIT",
+      "value": "NO vs YES",
+      "sub": "Verstappen out · Leclerc fine with it",
+      "say": "Max Verstappen says he won't be involved: people don't need to know his heart rate. Charles Leclerc, a WHOOP ambassador, has no problem with it."
+    },
+    {
+      "kind": "stat",
+      "title": "THE WORRY",
+      "value": "+20 BPM",
+      "sub": "Russell: one driver's heart rate can sit 20 beats higher",
+      "say": "George Russell warns one driver's resting heart rate could sit 20 beats higher than another's, and fuel a bad story."
+    },
+    {
+      "kind": "stat",
+      "title": "THIS WEEK",
+      "value": "DRIVERS' CALL",
+      "sub": "McLaren's Zak Brown backs the plan",
+      "say": "This week, McLaren's Zak Brown backed it, but says it's the drivers' choice."
+    },
+    {
+      "kind": "cta",
+      "title": "FAN INSIGHT OR INVASION OF PRIVACY?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "Cool fan insight, or invasion of privacy? Follow F1 DataBox."
+    }
+  ],
+  "shots": [
+    {
+      "name": "deal",
+      "type": "text",
+      "text": "2027",
+      "colours": [
+        [
+          0,
+          217,
+          255
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "bpm",
+      "type": "text",
+      "text": "BPM",
+      "colours": [
+        [
+          255,
+          60,
+          80
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "split",
+      "type": "helmet",
+      "colours": [
+        [
+          255,
+          140,
+          40
+        ],
+        [
+          255,
+          60,
+          80
+        ]
+      ],
+      "frames": 40
+    }
+  ]
+}
