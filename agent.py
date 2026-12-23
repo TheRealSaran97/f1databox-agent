@@ -358,8 +358,36 @@ class Instagram:
         r = requests.post(upload_uri, data=data, timeout=300, headers={
             "Authorization": f"OAuth {self.token}", "offset": "0", "file_size": str(len(data))})
         if not r.ok:
-            raise RuntimeError(f"Reel upload failed {r.status_code}: {r.text}")
+            # Instagram sometimes rejects the direct upload ("ProcessingFailedError") for a valid file.
+            # Fall back to letting Instagram fetch the video from a public URL.
+            log(f"Direct Reel upload failed {r.status_code}: {r.text[:200]}; retrying with video_url")
+            try:
+                url = self._public_url(Path(video_path))
+                params.pop("upload_type", None)
+                container = self.call("POST", f"{self.uid}/media", video_url=url, **params)["id"]
+            except Exception as e:  # noqa: BLE001
+                raise RuntimeError(f"Reel upload failed {r.status_code}: {r.text} (video_url fallback: {e})")
         return self.publish(container)
+
+    def _public_url(self, path):
+        """A public URL for a file in the repo (already pushed, or pushed now)."""
+        repo = os.environ.get("GITHUB_REPOSITORY")
+        if not repo:
+            raise RuntimeError("no public host outside GitHub Actions")
+        path = Path(path).resolve()
+        rel = path.relative_to(ROOT).as_posix()
+        tracked = subprocess.run(["git", "ls-files", "--error-unmatch", rel], cwd=ROOT, capture_output=True).returncode == 0
+        clean = tracked and not subprocess.run(["git", "status", "--porcelain", "--", rel], cwd=ROOT,
+                                               capture_output=True, text=True).stdout.strip()
+        if not clean:
+            return host_files(self.cfg, [path])[0]
+        subprocess.run(["git", "push"], cwd=ROOT)  # make sure the commit holding it is on GitHub
+        url = f"https://raw.githubusercontent.com/{repo}/{os.environ.get('GITHUB_REF_NAME', 'main')}/{rel}"
+        for _ in range(12):
+            if requests.head(url, timeout=20).status_code == 200:
+                break
+            time.sleep(5)
+        return url
 
 
 def pick_music(cfg, post_type, seed="", history=()):
