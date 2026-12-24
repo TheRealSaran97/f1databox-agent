@@ -1,0 +1,111 @@
+{
+  "lines": [
+    "F1's champion can run number 1. So why will no car carry it in 2027, the first time since 2021?",
+    "This week the FIA published the 2027 entry list. Champion Kimi Antonelli is down as number 12, not 1.",
+    "Why 12? It honours his idol, Ayrton Senna, and was his first number in single-seaters.",
+    "Senna won his first title in 1988 with 12. Antonelli is the first champion with it since.",
+    "He also says he's superstitious: number one \"has never been a good number for me.\"",
+    "Lando Norris ran number 1 this year after his 2025 title. Now he's back to 4.",
+    "Mercedes has had three champions since 2010. None raced number 1. Hamilton kept 44.",
+    "Should the champion have to run number 1? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "NO NUMBER 1 IN 2027",
+      "sub": "First time since 2021",
+      "say": "F1's champion can run number 1. So why will no car carry it in 2027, the first time since 2021?"
+    },
+    {
+      "kind": "stat",
+      "title": "THE CHAMPION'S CHOICE",
+      "value": "#12",
+      "sub": "Antonelli on the FIA's 2027 entry list",
+      "say": "This week the FIA published the 2027 entry list. Champion Kimi Antonelli is down as number 12, not 1."
+    },
+    {
+      "kind": "stat",
+      "title": "WHY 12?",
+      "value": "SENNA",
+      "sub": "His idol \u00b7 his first single-seater number (F4)",
+      "say": "Why 12? It honours his idol, Ayrton Senna, and was his first number in single-seaters."
+    },
+    {
+      "kind": "stat",
+      "shot": "senna",
+      "title": "LAST TITLE WITH #12",
+      "value": "1988",
+      "sub": "Senna's first title \u00b7 Antonelli is the next",
+      "say": "Senna won his first title in 1988 with 12. Antonelli is the first champion with it since."
+    },
+    {
+      "kind": "stat",
+      "title": "THE SUPERSTITION",
+      "value": "NOT #1",
+      "sub": "\"Never been a good number for me\" - Antonelli",
+      "say": "He also says he's superstitious: number one \"has never been a good number for me.\""
+    },
+    {
+      "kind": "stat",
+      "shot": "norris",
+      "title": "NORRIS",
+      "value": "1 TO 4",
+      "sub": "Ran #1 in 2026 after his 2025 title",
+      "say": "Lando Norris ran number 1 this year after his 2025 title. Now he's back to 4."
+    },
+    {
+      "kind": "stat",
+      "shot": "merc",
+      "title": "MERCEDES CHAMPIONS SINCE 2010",
+      "value": "3 \u00b7 ZERO #1s",
+      "sub": "Hamilton kept #44",
+      "say": "Mercedes has had three champions since 2010. None raced number 1. Hamilton kept 44."
+    },
+    {
+      "kind": "cta",
+      "title": "SHOULD THE CHAMPION HAVE TO RUN #1?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "Should the champion have to run number 1? Follow F1 DataBox."
+    }
+  ],
+  "shots": [
+    {
+      "name": "senna",
+      "type": "text",
+      "text": "1988",
+      "colours": [
+        [
+          255,
+          214,
+          0
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "norris",
+      "type": "text",
+      "text": "4",
+      "colours": [
+        [
+          255,
+          135,
+          0
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "merc",
+      "type": "trophy",
+      "colours": [
+        [
+          0,
+          217,
+          255
+        ]
+      ],
+      "frames": 40
+    }
+  ]
+}
