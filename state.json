@@ -1,5 +1,5 @@
 {
   "paused_until": "2026-12-23T00:06+05:30",
   "reason": "Instagram API error 400: {\"error\":{\"message\":\"Application does not have permission for this action\",\"code\":10,\"type\":\"OAuthException\",\"error_subcode\":2207081,\"is_transient\":false,\"error_user_msg\":\"The Instagram account does not meet the trial reel follower requirement to create trial reels.\",\"error_",
-  "maintenance_day": "2026-12-24"
+  "maintenance_day": "2026-12-25"
 }
