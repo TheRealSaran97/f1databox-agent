@@ -1,0 +1,24 @@
+{
+  "kind": "daily",
+  "post_type": "news",
+  "headline": "No number 1 in F1 2027: why the champion said no",
+  "scene": "text",
+  "scene_text": "12",
+  "scene_colours": [
+    [
+      0,
+      217,
+      255
+    ]
+  ],
+  "accent": [
+    0,
+    217,
+    255
+  ],
+  "season": 2026,
+  "post_at": "2026-12-24T19:40",
+  "made_by": "creative",
+  "canva_design": "DAHeoJd1uTQ",
+  "cover_download": "https://export-download.canva.com/d1uTQ/DAHeoJd1uTQ/-1/0/0001-485ad864a6964cb0954a8b5fa8bf9370.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQYCGKMUH7IWBH45X%2F20261223%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261223T125453Z&X-Amz-Expires=74615&X-Amz-Signature=47012df9fce3e5c016c4ab43c79e16ba813c3a89a3a0299563869325340378a7&X-Amz-SignedHeaders=host%3Bx-amz-expected-bucket-owner&response-expires=Thu%2C%2024%20Dec%202026%2009%3A38%3A28%20GMT"
+}
