@@ -1,0 +1,24 @@
+{
+  "kind": "daily",
+  "post_type": "explained",
+  "headline": "F1's V8 return in 2030: electric power cut by 71%",
+  "scene": "text",
+  "scene_text": "V8",
+  "scene_colours": [
+    [
+      0,
+      217,
+      255
+    ]
+  ],
+  "accent": [
+    0,
+    217,
+    255
+  ],
+  "season": 2026,
+  "post_at": "2026-12-25T19:40",
+  "made_by": "creative",
+  "canva_design": "DAHeuMQdCzE",
+  "cover_download": "https://export-download.canva.com/QdCzE/DAHeuMQdCzE/-1/0/0001-6b4c7544627e4ded95c068923d03a39b.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQYCGKMUH7IWBH45X%2F20261224%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261224T152819Z&X-Amz-Expires=66968&X-Amz-Signature=ea7bee8338a719507706bc5b1edc0bca76b319de512f31c1cf0fbcf430cdd45e&X-Amz-SignedHeaders=host%3Bx-amz-expected-bucket-owner&response-expires=Fri%2C%2025%20Dec%202026%2010%3A04%3A27%20GMT"
+}

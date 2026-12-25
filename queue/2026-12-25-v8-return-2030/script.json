@@ -1,0 +1,82 @@
+{
+  "lines": [
+    "Why is F1 cutting its electric power by 71 percent? Because in 2030, the V8 is back.",
+    "On 10 December, the FIA approved the framework: a 2.1 litre turbo V8, on sustainable fuel.",
+    "Today's cars pair a 1.6 litre V6 with an electric motor worth 350 kilowatts.",
+    "In 2030, that drops to about 100. Overtake Mode adds another 100 on top.",
+    "The engine must weigh at least 150 kilos, and The Race reports the cars should get about 80 kilos lighter.",
+    "The FIA wants lighter, simpler, cheaper cars, and a louder sound.",
+    "George Russell says he misses that high pitched squeal. It's F1's first V8 since 2013.",
+    "More noise, less battery: right call, or a step back? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "-71% ELECTRIC POWER",
+      "sub": "The V8 is back in 2030",
+      "say": "Why is F1 cutting its electric power by 71 percent? Because in 2030, the V8 is back."
+    },
+    {
+      "kind": "stat",
+      "shot": "litre",
+      "title": "APPROVED 10 DEC 2026",
+      "value": "2.1L V8",
+      "sub": "Turbo · sustainable fuel · FIA World Motor Sport Council",
+      "say": "On 10 December, the FIA approved the framework: a 2.1 litre turbo V8, on sustainable fuel."
+    },
+    {
+      "kind": "stat",
+      "shot": "today",
+      "title": "TODAY'S ELECTRIC MOTOR",
+      "value": "350 kW",
+      "sub": "Paired with a 1.6L V6 (2026 rules)",
+      "say": "Today's cars pair a 1.6 litre V6 with an electric motor worth 350 kilowatts."
+    },
+    {
+      "kind": "stat",
+      "title": "2030 ELECTRIC POWER",
+      "value": "~100 kW",
+      "sub": "+100 kW more in Overtake Mode",
+      "say": "In 2030, that drops to about 100. Overtake Mode adds another 100 on top."
+    },
+    {
+      "kind": "stat",
+      "shot": "mass",
+      "title": "MINIMUM ENGINE MASS",
+      "value": "150 KG",
+      "sub": "Cars ~80 kg lighter is the aim (The Race)",
+      "say": "The engine must weigh at least 150 kilos, and The Race reports the cars should get about 80 kilos lighter."
+    },
+    {
+      "kind": "stat",
+      "title": "THE FIA'S GOAL",
+      "value": "LIGHTER · CHEAPER",
+      "sub": "Simpler cars, and a louder sound",
+      "say": "The FIA wants lighter, simpler, cheaper cars, and a louder sound."
+    },
+    {
+      "kind": "stat",
+      "shot": "last",
+      "title": "LAST F1 V8",
+      "value": "2013",
+      "sub": "\"That high-pitched squeal\" - Russell misses it",
+      "say": "George Russell says he misses that high pitched squeal. It's F1's first V8 since 2013."
+    },
+    {
+      "kind": "cta",
+      "title": "MORE NOISE, LESS BATTERY: RIGHT CALL?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "More noise, less battery: right call, or a step back? Follow F1 DataBox."
+    }
+  ],
+  "bars": [
+    {"label": "2026 ELECTRIC", "value": "350 kW", "frac": 1.0, "colour": [255, 110, 30]},
+    {"label": "2030 ELECTRIC", "value": "~100 kW", "frac": 0.2857, "colour": [0, 217, 255]}
+  ],
+  "shots": [
+    {"name": "litre", "type": "text", "text": "2.1L", "colours": [[0, 217, 255]], "frames": 40},
+    {"name": "today", "type": "engine", "heat": "hot", "frames": 40},
+    {"name": "mass", "type": "text", "text": "150KG", "colours": [[230, 230, 235]], "frames": 40},
+    {"name": "last", "type": "text", "text": "2013", "colours": [[255, 214, 0]], "frames": 40}
+  ]
+}
