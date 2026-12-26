@@ -25,9 +25,14 @@
       "date": "2026-12-25",
       "count": 7,
       "at": "2026-12-25T21:02:09.125508+05:30"
+    },
+    {
+      "date": "2026-12-26",
+      "count": 7,
+      "at": "2026-12-26T09:02:17.740847+05:30"
     }
   ],
   "scores": {},
-  "updated": "2026-12-25T21:02:09.125508+05:30",
-  "error": "Instagram API error 400: {\"error\":{\"message\":\"(#10) Application does not have permission for this action\",\"code\":10,\"type\":\"OAuthException\",\"fbtrace_id\":\"AQ3AFhVeMH7MY03GKqnejf0\"}}"
+  "updated": "2026-12-26T09:02:17.740847+05:30",
+  "error": "Instagram API error 400: {\"error\":{\"message\":\"(#10) Application does not have permission for this action\",\"code\":10,\"type\":\"OAuthException\",\"fbtrace_id\":\"A4KzoUhaIHXq_q7fWOFjon3\"}}"
 }
