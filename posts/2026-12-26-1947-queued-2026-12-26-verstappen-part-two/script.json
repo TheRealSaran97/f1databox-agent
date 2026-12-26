@@ -1,0 +1,147 @@
+{
+  "lines": [
+    "Kimi Antonelli won the 2026 title by 101 points. But after Monaco, Max Verstappen outscored him.",
+    "The final table: Antonelli 442, Verstappen 341.",
+    "The damage came early. After six races, up to Monaco, Antonelli had 156 points. Verstappen had just 43.",
+    "Antonelli won five of those six, all in a row.",
+    "Then the season flipped. Over the last 17 races, Verstappen scored 298 points to Antonelli's 286. Twelve more.",
+    "He won five of the final eight Grands Prix, including Las Vegas and Abu Dhabi.",
+    "Former F1 driver Johnny Herbert put it simply: Max was the world champion of part two.",
+    "So who starts 2027 as favourite: the champion, or the driver who finished strongest? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "CHAMPION BY 101. OUTSCORED AFTER MONACO?",
+      "sub": "Antonelli vs Verstappen, 2026 in data",
+      "say": "Kimi Antonelli won the 2026 title by 101 points. But after Monaco, Max Verstappen outscored him."
+    },
+    {
+      "kind": "stat",
+      "shot": "final",
+      "title": "FINAL 2026 STANDINGS",
+      "value": "442 vs 341",
+      "sub": "Antonelli (Mercedes) vs Verstappen (Red Bull)",
+      "say": "The final table: Antonelli 442, Verstappen 341."
+    },
+    {
+      "kind": "stat",
+      "shot": "early",
+      "title": "AFTER 6 RACES (TO MONACO)",
+      "value": "156 vs 43",
+      "sub": "Antonelli vs Verstappen: a 113-point gap",
+      "say": "The damage came early. After six races, up to Monaco, Antonelli had 156 points. Verstappen had just 43."
+    },
+    {
+      "kind": "stat",
+      "shot": "fivesix",
+      "title": "ANTONELLI'S START",
+      "value": "5 WINS IN A ROW",
+      "sub": "China, Japan, Miami, Canada, Monaco",
+      "say": "Antonelli won five of those six, all in a row."
+    },
+    {
+      "kind": "stat",
+      "title": "LAST 17 RACES",
+      "value": "298 vs 286",
+      "sub": "Verstappen +12 on Antonelli, from Barcelona to Abu Dhabi",
+      "say": "Then the season flipped. Over the last 17 races, Verstappen scored 298 points to Antonelli's 286. Twelve more."
+    },
+    {
+      "kind": "stat",
+      "shot": "fiveeight",
+      "title": "VERSTAPPEN'S FINISH",
+      "value": "5 OF LAST 8",
+      "sub": "Grand Prix wins, incl. Las Vegas and Abu Dhabi",
+      "say": "He won five of the final eight Grands Prix, including Las Vegas and Abu Dhabi."
+    },
+    {
+      "kind": "stat",
+      "title": "JOHNNY HERBERT'S VERDICT",
+      "value": "\"PART TWO\"",
+      "sub": "\"Max was the world champion of part two\"",
+      "say": "Former F1 driver Johnny Herbert put it simply: Max was the world champion of part two."
+    },
+    {
+      "kind": "cta",
+      "title": "2027 FAVOURITE: THE CHAMPION OR THE STRONGEST FINISHER?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "So who starts 2027 as favourite: the champion, or the driver who finished strongest? Follow F1 DataBox."
+    }
+  ],
+  "bars": [
+    {
+      "label": "VERSTAPPEN",
+      "value": "298",
+      "frac": 1.0,
+      "colour": [
+        54,
+        113,
+        198
+      ]
+    },
+    {
+      "label": "ANTONELLI",
+      "value": "286",
+      "frac": 0.9597,
+      "colour": [
+        0,
+        210,
+        190
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "name": "final",
+      "type": "trophy",
+      "colours": [
+        [
+          0,
+          217,
+          255
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "early",
+      "type": "text",
+      "text": "156-43",
+      "colours": [
+        [
+          0,
+          210,
+          190
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "fivesix",
+      "type": "text",
+      "text": "5/6",
+      "colours": [
+        [
+          0,
+          210,
+          190
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "fiveeight",
+      "type": "text",
+      "text": "5 OF 8",
+      "colours": [
+        [
+          54,
+          113,
+          198
+        ]
+      ],
+      "frames": 40
+    }
+  ]
+}

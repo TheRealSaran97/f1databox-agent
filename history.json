@@ -485,5 +485,22 @@
     "scene": "text",
     "made_by": "creative",
     "by_user": false
+  },
+  {
+    "date": "2026-12-26",
+    "time": "19:47",
+    "kind": "daily",
+    "post_type": "head_to_head",
+    "format": "reel",
+    "metric": null,
+    "season": 2026,
+    "round": null,
+    "headline": "Champion by 101, but Verstappen won F1 2026's second act",
+    "music": "hype",
+    "media_id": "17962427004318259",
+    "permalink": "https://www.instagram.com/reel/DhalVjIBBZr/",
+    "scene": "helmet",
+    "made_by": "creative",
+    "by_user": false
   }
 ]
