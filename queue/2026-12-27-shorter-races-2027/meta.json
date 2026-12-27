@@ -1,0 +1,24 @@
+{
+  "kind": "daily",
+  "post_type": "explained",
+  "headline": "F1 2027: every race 15 km shorter. Here's why",
+  "scene": "text",
+  "scene_text": "-15KM",
+  "scene_colours": [
+    [
+      0,
+      217,
+      255
+    ]
+  ],
+  "accent": [
+    0,
+    217,
+    255
+  ],
+  "season": 2027,
+  "post_at": "2026-12-27T19:40",
+  "made_by": "creative",
+  "canva_design": "DAHe6J_7Jow",
+  "cover_download": "https://export-download.canva.com/_7Jow/DAHe6J_7Jow/-1/0/0001-a0514b00b38349d6916c1f9034fdd1fa.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQYCGKMUH7IWBH45X%2F20261227%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261227T041723Z&X-Amz-Expires=22655&X-Amz-Signature=b0074cf7001652d5fb8165455b507984b5ee2fd19beb079d73fcc060da1d89b6&X-Amz-SignedHeaders=host%3Bx-amz-expected-bucket-owner&response-expires=Sun%2C%2027%20Dec%202026%2010%3A34%3A58%20GMT"
+}

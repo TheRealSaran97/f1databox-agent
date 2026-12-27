@@ -1,0 +1,149 @@
+{
+  "lines": [
+    "In 2027, every F1 Grand Prix gets 15 kilometres shorter. Why would F1 cut its own races?",
+    "The standard distance drops from 305 kilometres to 290. Two or three laps gone.",
+    "The reason is the engine. The petrol engine goes from 400 to 420 kilowatts, with 5 percent more fuel flow.",
+    "The electric motor drops from 350 to 300 kilowatts.",
+    "More fuel flow burns more fuel. But the fuel tank is built into the chassis, and many teams want to keep their 2026 cars. So instead of bigger tanks: shorter races.",
+    "Monaco keeps its own 260 kilometres.",
+    "Lewis Hamilton says it makes absolutely no sense, and races should be longer.",
+    "The published rules bring back 305 in 2028.",
+    "Shorter races: smart fix, or a step back? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "-15 KM IN EVERY RACE",
+      "sub": "F1's 2027 race distance cut",
+      "say": "In 2027, every F1 Grand Prix gets 15 kilometres shorter. Why would F1 cut its own races?"
+    },
+    {
+      "kind": "stat",
+      "shot": "dist",
+      "title": "2027 RACE DISTANCE",
+      "value": "305 → 290 KM",
+      "sub": "About 2-3 laps fewer at most tracks",
+      "say": "The standard distance drops from 305 kilometres to 290. Two or three laps gone."
+    },
+    {
+      "kind": "stat",
+      "shot": "engine",
+      "title": "PETROL ENGINE, 2027",
+      "value": "420 kW",
+      "sub": "Up from 400 kW · fuel flow +5%",
+      "say": "The reason is the engine. The petrol engine goes from 400 to 420 kilowatts, with 5 percent more fuel flow."
+    },
+    {
+      "kind": "stat",
+      "title": "ELECTRIC MOTOR, 2027",
+      "value": "300 kW",
+      "sub": "Down from 350 kW",
+      "say": "The electric motor drops from 350 to 300 kilowatts."
+    },
+    {
+      "kind": "stat",
+      "title": "THE FUEL TANK PROBLEM",
+      "value": "SHORTER RACES",
+      "sub": "Tank is part of the chassis; teams keep 2026 cars",
+      "say": "More fuel flow burns more fuel. But the fuel tank is built into the chassis, and many teams want to keep their 2026 cars. So instead of bigger tanks: shorter races."
+    },
+    {
+      "kind": "stat",
+      "shot": "monaco",
+      "title": "THE EXCEPTION",
+      "value": "MONACO 260 KM",
+      "sub": "Keeps its own shorter distance",
+      "say": "Monaco keeps its own 260 kilometres."
+    },
+    {
+      "kind": "stat",
+      "title": "LEWIS HAMILTON",
+      "value": "\"NO SENSE\"",
+      "sub": "\"Makes absolutely no sense to me\"",
+      "say": "Lewis Hamilton says it makes absolutely no sense, and races should be longer."
+    },
+    {
+      "kind": "stat",
+      "shot": "back",
+      "title": "ONE SEASON ONLY?",
+      "value": "305 KM IN 2028",
+      "sub": "Per the published 2027 regulations",
+      "say": "The published rules bring back 305 in 2028."
+    },
+    {
+      "kind": "cta",
+      "title": "SHORTER RACES: SMART FIX OR STEP BACK?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "Shorter races: smart fix, or a step back? Follow F1 DataBox."
+    }
+  ],
+  "bars": [
+    {
+      "label": "ELECTRIC 2026",
+      "value": "350 kW",
+      "frac": 1.0,
+      "colour": [
+        255,
+        110,
+        30
+      ]
+    },
+    {
+      "label": "ELECTRIC 2027",
+      "value": "300 kW",
+      "frac": 0.8571,
+      "colour": [
+        0,
+        217,
+        255
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "name": "dist",
+      "type": "text",
+      "text": "290KM",
+      "colours": [
+        [
+          0,
+          217,
+          255
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "engine",
+      "type": "engine",
+      "heat": "warm",
+      "frames": 40
+    },
+    {
+      "name": "monaco",
+      "type": "text",
+      "text": "260KM",
+      "colours": [
+        [
+          255,
+          214,
+          0
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "back",
+      "type": "text",
+      "text": "2028",
+      "colours": [
+        [
+          230,
+          230,
+          235
+        ]
+      ],
+      "frames": 40
+    }
+  ]
+}
