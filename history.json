@@ -502,5 +502,22 @@
     "scene": "helmet",
     "made_by": "creative",
     "by_user": false
+  },
+  {
+    "date": "2026-12-27",
+    "time": "19:46",
+    "kind": "daily",
+    "post_type": "explained",
+    "format": "reel",
+    "metric": null,
+    "season": 2027,
+    "round": null,
+    "headline": "F1 2027: every race 15 km shorter. Here's why",
+    "music": "tense",
+    "media_id": "17983930035171995",
+    "permalink": "https://www.instagram.com/reel/DhdKHuZNUz_/",
+    "scene": "text",
+    "made_by": "creative",
+    "by_user": false
   }
 ]
