@@ -1,0 +1,24 @@
+{
+  "kind": "daily",
+  "post_type": "news",
+  "headline": "F1 pay 2026: the champion is only sixth",
+  "scene": "text",
+  "scene_text": "$29M",
+  "scene_colours": [
+    [
+      0,
+      217,
+      255
+    ]
+  ],
+  "accent": [
+    0,
+    217,
+    255
+  ],
+  "season": 2026,
+  "post_at": "2026-12-28T19:40",
+  "made_by": "creative",
+  "canva_design": "DAHfAAMCrhI",
+  "cover_download": "https://export-download.canva.com/MCrhI/DAHfAAMCrhI/-1/0/0001-83e21bbefb854a1caaa96a12412a987a.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQYCGKMUH7IWBH45X%2F20261227%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261227T183517Z&X-Amz-Expires=56535&X-Amz-Signature=ac1c075220e6626e58bf4d620a93748f2ad85a4398379e5cdd609def6e4233ff&X-Amz-SignedHeaders=host%3Bx-amz-expected-bucket-owner&response-expires=Mon%2C%2028%20Dec%202026%2010%3A17%3A32%20GMT"
+}

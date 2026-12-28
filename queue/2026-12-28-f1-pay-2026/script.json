@@ -1,0 +1,180 @@
+{
+  "lines": [
+    "The 2026 F1 champion earned 29 million dollars. Only 5 million of it was salary.",
+    "Forbes estimates Kimi Antonelli's bonuses at about 24 million.",
+    "And yet he ranks only sixth on F1's pay list.",
+    "Number one is Max Verstappen: 72 and a half million. 65 million salary, plus 7 and a half in bonuses.",
+    "Lewis Hamilton is second on 71 and a half. 70 million of that is salary.",
+    "Lando Norris is third, on 44 and a half million, with 14 and a half from bonuses.",
+    "The top 10 drivers earned 344 and a half million dollars together, before tax.",
+    "And reports expect Verstappen's contract extension to push his salary past 80 million in 2027.",
+    "Should F1 pay follow results, or reputation? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "CHAMPION'S PAY: $29M",
+      "sub": "Only $5M of it was salary",
+      "say": "The 2026 F1 champion earned 29 million dollars. Only 5 million of it was salary."
+    },
+    {
+      "kind": "stat",
+      "shot": "bonus",
+      "title": "ANTONELLI'S BONUSES",
+      "value": "$24M",
+      "sub": "Forbes estimate · salary $5M",
+      "say": "Forbes estimates Kimi Antonelli's bonuses at about 24 million."
+    },
+    {
+      "kind": "stat",
+      "title": "YET ON THE PAY LIST",
+      "value": "P6",
+      "sub": "Champion, but sixth-best paid in 2026",
+      "say": "And yet he ranks only sixth on F1's pay list."
+    },
+    {
+      "kind": "stat",
+      "shot": "duel",
+      "title": "NO.1 MAX VERSTAPPEN",
+      "value": "$72.5M",
+      "sub": "$65M salary + $7.5M bonuses",
+      "say": "Number one is Max Verstappen: 72 and a half million. 65 million salary, plus 7 and a half in bonuses."
+    },
+    {
+      "kind": "stat",
+      "title": "NO.2 LEWIS HAMILTON",
+      "value": "$71.5M",
+      "sub": "$70M salary + $1.5M bonuses",
+      "say": "Lewis Hamilton is second on 71 and a half. 70 million of that is salary."
+    },
+    {
+      "kind": "stat",
+      "title": "NO.3 LANDO NORRIS",
+      "value": "$44.5M",
+      "sub": "$30M salary + $14.5M bonuses",
+      "say": "Lando Norris is third, on 44 and a half million, with 14 and a half from bonuses."
+    },
+    {
+      "kind": "stat",
+      "shot": "total",
+      "title": "TOP 10 COMBINED",
+      "value": "$344.5M",
+      "sub": "Salary + bonuses, before tax (Forbes)",
+      "say": "The top 10 drivers earned 344 and a half million dollars together, before tax."
+    },
+    {
+      "kind": "stat",
+      "shot": "next",
+      "title": "VERSTAPPEN IN 2027?",
+      "value": "$80M+",
+      "sub": "Expected after his extension (reports)",
+      "say": "And reports expect Verstappen's contract extension to push his salary past 80 million in 2027."
+    },
+    {
+      "kind": "cta",
+      "title": "PAY FOR RESULTS OR REPUTATION?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "Should F1 pay follow results, or reputation? Follow F1 DataBox."
+    }
+  ],
+  "bars": [
+    {
+      "label": "VERSTAPPEN",
+      "value": "$72.5M",
+      "frac": 1.0,
+      "colour": [
+        30,
+        65,
+        255
+      ]
+    },
+    {
+      "label": "HAMILTON",
+      "value": "$71.5M",
+      "frac": 0.9862,
+      "colour": [
+        220,
+        0,
+        0
+      ]
+    },
+    {
+      "label": "NORRIS",
+      "value": "$44.5M",
+      "frac": 0.6138,
+      "colour": [
+        255,
+        128,
+        0
+      ]
+    },
+    {
+      "label": "ANTONELLI",
+      "value": "$29M",
+      "frac": 0.4,
+      "colour": [
+        0,
+        210,
+        190
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "name": "bonus",
+      "type": "text",
+      "text": "$24M",
+      "colours": [
+        [
+          0,
+          230,
+          118
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "duel",
+      "type": "helmet",
+      "colours": [
+        [
+          30,
+          65,
+          255
+        ],
+        [
+          220,
+          0,
+          0
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "total",
+      "type": "text",
+      "text": "$344.5M",
+      "colours": [
+        [
+          230,
+          230,
+          235
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "next",
+      "type": "text",
+      "text": "$80M+",
+      "colours": [
+        [
+          255,
+          214,
+          0
+        ]
+      ],
+      "frames": 40
+    }
+  ]
+}
