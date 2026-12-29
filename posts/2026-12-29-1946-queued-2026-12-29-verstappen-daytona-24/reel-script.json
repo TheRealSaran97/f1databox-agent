@@ -1,0 +1,147 @@
+{
+  "lines": [
+    "Only 3 Formula 1 champions have ever won at Daytona. Next month, Max Verstappen tries to be the fourth.",
+    "On January 30th, he starts the Rolex 24, sharing his team's Mercedes-AMG GT3 with Jules Gounon and Daniel Juncadella.",
+    "That car has a 6.3-litre V8 with about 550 horsepower. Roughly half the power of a 2026 F1 car.",
+    "Last year's winners completed 705 laps, despite six and a half hours of fog cautions.",
+    "That's over 4,000 kilometres: about 13 Grands Prix in one weekend.",
+    "The last F1 champion to win there was Fernando Alonso, in 2019, after Phil Hill and Mario Andretti.",
+    "Verstappen has already won the virtual Daytona 24. Now he wants the real one.",
+    "Can Max win Daytona at the first attempt? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "ONLY 3 F1 CHAMPIONS",
+      "sub": "have ever won at Daytona",
+      "say": "Only 3 Formula 1 champions have ever won at Daytona. Next month, Max Verstappen tries to be the fourth."
+    },
+    {
+      "kind": "stat",
+      "shot": "race",
+      "title": "ROLEX 24 \u00b7 30 JAN",
+      "value": "24H",
+      "sub": "#03 Mercedes-AMG GT3 \u00b7 Gounon \u00b7 Juncadella",
+      "say": "On January 30th, he starts the Rolex 24, sharing his team's Mercedes-AMG GT3 with Jules Gounon and Daniel Juncadella."
+    },
+    {
+      "kind": "stat",
+      "title": "GT3 POWER",
+      "value": "~550 HP",
+      "sub": "6.3L V8 \u00b7 roughly half a 2026 F1 car",
+      "say": "That car has a 6.3-litre V8 with about 550 horsepower. Roughly half the power of a 2026 F1 car."
+    },
+    {
+      "kind": "stat",
+      "shot": "laps",
+      "title": "2026 WINNERS' LAPS",
+      "value": "705",
+      "sub": "Despite 6h33 of fog caution",
+      "say": "Last year's winners completed 705 laps, despite six and a half hours of fog cautions."
+    },
+    {
+      "kind": "stat",
+      "shot": "gps",
+      "title": "OVER 4,000 KM",
+      "value": "13 GPs",
+      "sub": "In one weekend",
+      "say": "That's over 4,000 kilometres: about 13 Grands Prix in one weekend."
+    },
+    {
+      "kind": "stat",
+      "shot": "cup",
+      "title": "LAST F1 CHAMP TO WIN",
+      "value": "2019",
+      "sub": "Alonso \u00b7 after Phil Hill & Mario Andretti",
+      "say": "The last F1 champion to win there was Fernando Alonso, in 2019, after Phil Hill and Mario Andretti."
+    },
+    {
+      "kind": "stat",
+      "title": "VERSTAPPEN'S GOAL",
+      "value": "REAL WIN",
+      "sub": "He's already won the virtual race",
+      "say": "Verstappen has already won the virtual Daytona 24. Now he wants the real one."
+    },
+    {
+      "kind": "cta",
+      "title": "CAN MAX WIN ON DEBUT?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "Can Max win Daytona at the first attempt? Follow F1 DataBox."
+    }
+  ],
+  "bars": [
+    {
+      "label": "F1 2026",
+      "value": "~1,000 HP",
+      "frac": 1.0,
+      "colour": [
+        0,
+        217,
+        255
+      ]
+    },
+    {
+      "label": "GT3",
+      "value": "~550 HP",
+      "frac": 0.55,
+      "colour": [
+        255,
+        214,
+        0
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "name": "race",
+      "type": "text",
+      "text": "24H",
+      "colours": [
+        [
+          230,
+          230,
+          235
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "laps",
+      "type": "text",
+      "text": "705",
+      "colours": [
+        [
+          0,
+          217,
+          255
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "gps",
+      "type": "text",
+      "text": "13 GPs",
+      "colours": [
+        [
+          255,
+          128,
+          0
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "cup",
+      "type": "trophy",
+      "colours": [
+        [
+          255,
+          214,
+          0
+        ]
+      ],
+      "frames": 40
+    }
+  ]
+}
