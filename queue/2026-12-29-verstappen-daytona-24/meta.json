@@ -1,0 +1,24 @@
+{
+  "kind": "daily",
+  "post_type": "news",
+  "headline": "Verstappen at Daytona: 24 hours, 13 Grands Prix of racing",
+  "scene": "text",
+  "scene_text": "4TH?",
+  "scene_colours": [
+    [
+      0,
+      217,
+      255
+    ]
+  ],
+  "accent": [
+    0,
+    217,
+    255
+  ],
+  "season": 2027,
+  "post_at": "2026-12-29T19:40",
+  "made_by": "creative",
+  "canva_design": "DAHfGMtg-fA",
+  "cover_download": "https://export-download.canva.com/tg-fA/DAHfGMtg-fA/-1/0/0001-d357d54aa9a34816bc3876b16729a1ca.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQYCGKMUHUDZHV36Y%2F20261228%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261228T184026Z&X-Amz-Expires=53870&X-Amz-Signature=6838e1961a045bc3e3aae158498b0ecb65c76430c255dbefd744cbff78f14dfc&X-Amz-SignedHeaders=host%3Bx-amz-expected-bucket-owner&response-expires=Tue%2C%2029%20Dec%202026%2009%3A38%3A16%20GMT"
+}
