@@ -1,0 +1,118 @@
+{
+  "lines": [
+    "Hang 100 kilos off an F1 front wing. From 2027, it can bend just 10 millimetres.",
+    "That's the FIA's latest 2027 rule: 1,000 newtons on each side, and no more than 10 millimetres of flex. In 2026, it was 15.",
+    "Load just one side, and the limit drops from 20 millimetres to 15.",
+    "Why care? A wing that bends at speed can shed drag on the straights, then give back grip in the corners.",
+    "In 2025, rivals pointed the finger at McLaren and Mercedes, and from the Spanish Grand Prix the FIA brought in these exact numbers.",
+    "Then moving wings arrived in 2026, and the limits were eased. Now the clampdown is back.",
+    "Smart clampdown, or chasing a problem that's gone? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "ONLY 10 MM OF FLEX",
+      "sub": "F1 front wings, from 2027",
+      "say": "Hang 100 kilos off an F1 front wing. From 2027, it can bend just 10 millimetres."
+    },
+    {
+      "kind": "stat",
+      "title": "BOTH SIDES \u00b7 1,000 N EACH",
+      "value": "10 MM",
+      "sub": "Down from 15 mm in 2026",
+      "say": "That's the FIA's latest 2027 rule: 1,000 newtons on each side, and no more than 10 millimetres of flex. In 2026, it was 15."
+    },
+    {
+      "kind": "stat",
+      "shot": "oneside",
+      "title": "ONE SIDE LOADED",
+      "value": "15 MM",
+      "sub": "Down from 20 mm",
+      "say": "Load just one side, and the limit drops from 20 millimetres to 15."
+    },
+    {
+      "kind": "stat",
+      "shot": "flex",
+      "title": "WHY IT MATTERS",
+      "value": "LESS DRAG",
+      "sub": "Bend on straights, grip in corners",
+      "say": "Why care? A wing that bends at speed can shed drag on the straights, then give back grip in the corners."
+    },
+    {
+      "kind": "stat",
+      "shot": "y2025",
+      "title": "SPANISH GP 2025",
+      "value": "SAME LIMITS",
+      "sub": "Rivals pointed at McLaren & Mercedes",
+      "say": "In 2025, rivals pointed the finger at McLaren and Mercedes, and from the Spanish Grand Prix the FIA brought in these exact numbers."
+    },
+    {
+      "kind": "stat",
+      "title": "2026: MOVING WINGS",
+      "value": "EASED",
+      "sub": "2027: the clampdown is back",
+      "say": "Then moving wings arrived in 2026, and the limits were eased. Now the clampdown is back."
+    },
+    {
+      "kind": "cta",
+      "title": "SMART CLAMPDOWN?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "Smart clampdown, or chasing a problem that's gone? Follow F1 DataBox."
+    }
+  ],
+  "bars": [
+    {
+      "label": "2026",
+      "value": "15 MM",
+      "frac": 1.0,
+      "colour": [
+        255,
+        128,
+        0
+      ]
+    },
+    {
+      "label": "2027",
+      "value": "10 MM",
+      "frac": 0.67,
+      "colour": [
+        0,
+        217,
+        255
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "name": "oneside",
+      "type": "text",
+      "text": "15MM",
+      "colours": [
+        [
+          230,
+          230,
+          235
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "flex",
+      "type": "wing",
+      "frames": 40
+    },
+    {
+      "name": "y2025",
+      "type": "text",
+      "text": "2025",
+      "colours": [
+        [
+          255,
+          214,
+          0
+        ]
+      ],
+      "frames": 40
+    }
+  ]
+}

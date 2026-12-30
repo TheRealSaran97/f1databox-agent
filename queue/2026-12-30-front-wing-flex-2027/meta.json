@@ -1,0 +1,24 @@
+{
+  "kind": "daily",
+  "post_type": "explained",
+  "headline": "F1 2027: front wings may bend only 10 mm",
+  "scene": "text",
+  "scene_text": "10MM",
+  "scene_colours": [
+    [
+      0,
+      217,
+      255
+    ]
+  ],
+  "accent": [
+    0,
+    217,
+    255
+  ],
+  "season": 2027,
+  "post_at": "2026-12-30T19:40",
+  "made_by": "creative",
+  "canva_design": "DAHfMC2H4HM",
+  "cover_download": "https://export-download.canva.com/2H4HM/DAHfMC2H4HM/-1/0/0001-11cc4bd2443040ddaa2178369e72a722.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQYCGKMUHUDZHV36Y%2F20261230%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261230T083644Z&X-Amz-Expires=3880&X-Amz-Signature=2379e0ad91a0f049449ec8aaaeac5ada519123f6989153f7c9afd4a8ce85ff6a&X-Amz-SignedHeaders=host%3Bx-amz-expected-bucket-owner&response-expires=Wed%2C%2030%20Dec%202026%2009%3A41%3A24%20GMT"
+}
