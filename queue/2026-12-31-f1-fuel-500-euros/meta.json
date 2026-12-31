@@ -1,0 +1,24 @@
+{
+  "kind": "daily",
+  "post_type": "news",
+  "headline": "F1 fuel at almost €500 a litre? The FIA's price list",
+  "scene": "text",
+  "scene_text": "€500",
+  "scene_colours": [
+    [
+      0,
+      217,
+      255
+    ]
+  ],
+  "accent": [
+    0,
+    217,
+    255
+  ],
+  "season": 2027,
+  "post_at": "2026-12-31T19:40",
+  "made_by": "creative",
+  "canva_design": "DAHfSP57heY",
+  "cover_download": "https://export-download.canva.com/57heY/DAHfSP57heY/-1/0/0001-9e8f64f2fb1b4990b275b316534e8744.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQYCGKMUHUDZHV36Y%2F20261231%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261231T015023Z&X-Amz-Expires=29318&X-Amz-Signature=dfe1a134807e0b9042a55a437969688ffc9dd4656ab7abcb0ed4bf732bc88d95&X-Amz-SignedHeaders=host%3Bx-amz-expected-bucket-owner&response-expires=Thu%2C%2031%20Dec%202026%2009%3A59%3A01%20GMT"
+}
