@@ -1,0 +1,152 @@
+{
+  "lines": [
+    "Almost 500 euros. That's what one litre of F1 fuel costs some teams, says the FIA president.",
+    "Mohammed Ben Sulayem said it in Dubai this week, and his verdict was blunt: it's unacceptable.",
+    "In 2025, reports put the new sustainable fuel at around 300 dollars a litre, ten times the old fuel.",
+    "Then the gearbox: he says one F1 transmission costs 9 million euros.",
+    "And he claims one team spent 2 billion dollars on engine research in three years.",
+    "For scale, a whole team's 2026 cost cap is 215 million dollars a year, and driver pay sits outside it.",
+    "His next idea: a pay allowance for drivers. He says some talk of over 110 million dollars.",
+    "Should F1 cap spending harder, or let teams race their wallets? Follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "ALMOST \u20ac500 A LITRE",
+      "sub": "F1 fuel for some teams, says the FIA president",
+      "say": "Almost 500 euros. That's what one litre of F1 fuel costs some teams, says the FIA president."
+    },
+    {
+      "kind": "stat",
+      "shot": "hold",
+      "title": "FIA PRESIDENT, DUBAI",
+      "value": "\"UNACCEPTABLE\"",
+      "sub": "World Sports Summit, this week",
+      "say": "Mohammed Ben Sulayem said it in Dubai this week, and his verdict was blunt: it's unacceptable."
+    },
+    {
+      "kind": "stat",
+      "shot": "y2025",
+      "title": "2025 REPORTS",
+      "value": "~$300 / L",
+      "sub": "About 10x the old fuel (~$30)",
+      "say": "In 2025, reports put the new sustainable fuel at around 300 dollars a litre, ten times the old fuel."
+    },
+    {
+      "kind": "stat",
+      "shot": "gearbox",
+      "title": "ONE TRANSMISSION",
+      "value": "\u20ac9M",
+      "sub": "Ben Sulayem's figure",
+      "value_colour": [
+        255,
+        128,
+        0
+      ],
+      "say": "Then the gearbox: he says one F1 transmission costs 9 million euros."
+    },
+    {
+      "kind": "stat",
+      "shot": "engine",
+      "title": "ENGINE R&D, 3 YEARS",
+      "value": "$2BN",
+      "sub": "One unnamed team, he claims",
+      "say": "And he claims one team spent 2 billion dollars on engine research in three years."
+    },
+    {
+      "kind": "stat",
+      "title": "FOR SCALE: 2026 COST CAP",
+      "value": "$215M",
+      "sub": "Per team, per year. Driver pay not included",
+      "say": "For scale, a whole team's 2026 cost cap is 215 million dollars a year, and driver pay sits outside it."
+    },
+    {
+      "kind": "stat",
+      "shot": "pay",
+      "title": "NEXT TARGET?",
+      "value": "DRIVER PAY",
+      "sub": "A salary \"allowance\", he suggests",
+      "value_colour": [
+        255,
+        214,
+        0
+      ],
+      "say": "His next idea: a pay allowance for drivers. He says some talk of over 110 million dollars."
+    },
+    {
+      "kind": "cta",
+      "title": "CAP IT HARDER?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "Should F1 cap spending harder, or let teams race their wallets? Follow F1 DataBox."
+    }
+  ],
+  "bars": [
+    {
+      "label": "ENGINE R&D (3 YRS)",
+      "value": "$2BN",
+      "frac": 1.0,
+      "colour": [
+        255,
+        128,
+        0
+      ]
+    },
+    {
+      "label": "COST CAP (1 YR)",
+      "value": "$215M",
+      "frac": 0.11,
+      "colour": [
+        0,
+        217,
+        255
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "name": "y2025",
+      "type": "text",
+      "text": "$300",
+      "colours": [
+        [
+          230,
+          230,
+          235
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "gearbox",
+      "type": "text",
+      "text": "\u20ac9M",
+      "colours": [
+        [
+          255,
+          128,
+          0
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "engine",
+      "type": "engine",
+      "heat": "hot",
+      "frames": 40
+    },
+    {
+      "name": "pay",
+      "type": "text",
+      "text": "$110M",
+      "colours": [
+        [
+          255,
+          214,
+          0
+        ]
+      ],
+      "frames": 40
+    }
+  ]
+}
