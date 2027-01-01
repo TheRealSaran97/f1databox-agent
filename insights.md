@@ -1,8 +1,8 @@
 # What's working (Instagram Insights)
 
-Updated: 2027-01-01T10:46:38.161540+05:30
+Updated: 2027-01-01T22:46:53.932613+05:30
 
-**Insights blocked:** the access token can't read insights. Error: `Instagram API error 400: {"error":{"message":"(#10) Application does not have permission for this action","code":10,"type":"OAuthException","fbtrace_id":"A0BVYBjk-5ZQNP3VYCt3Tg8"}}`
+**Insights blocked:** the access token can't read insights. Error: `Instagram API error 400: {"error":{"message":"(#10) Application does not have permission for this action","code":10,"type":"OAuthException","fbtrace_id":"ALpKGq9VKMME9zhg2xUzd71"}}`
 
 **Followers:** 8 (+1 since 2026-12-21)
 
