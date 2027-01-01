@@ -1,0 +1,24 @@
+{
+  "kind": "daily",
+  "post_type": "explained",
+  "headline": "F1 2027: 10 Sprints, and even Monaco gets one",
+  "scene": "text",
+  "scene_text": "10",
+  "scene_colours": [
+    [
+      0,
+      217,
+      255
+    ]
+  ],
+  "accent": [
+    0,
+    217,
+    255
+  ],
+  "season": 2027,
+  "post_at": "2027-01-01T19:40",
+  "made_by": "creative",
+  "canva_design": "DAHfYLyS22c",
+  "cover_download": "https://export-download.canva.com/yS22c/DAHfYLyS22c/-1/0/0001-6621ff056e19424ebc8c7bdc207ab82b.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQYCGKMUHUDZHV36Y%2F20261231%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261231T233843Z&X-Amz-Expires=36362&X-Amz-Signature=0d22510732d972f059752772b1e5f932fd87a03a49ff11e541a7d443a9ccfa43&X-Amz-SignedHeaders=host%3Bx-amz-expected-bucket-owner&response-expires=Fri%2C%2001%20Jan%202027%2009%3A44%3A45%20GMT"
+}
