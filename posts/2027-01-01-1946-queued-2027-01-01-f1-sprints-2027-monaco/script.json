@@ -1,0 +1,161 @@
+{
+  "lines": [
+    "Ten Sprints in 2027. And one of them is at Monaco, where overtaking is famously hard. Why?",
+    "F1 confirmed it: Sprint weekends jump from six to ten, the most ever. Back in 2021, there were three.",
+    "Five tracks get their first Sprint: Bahrain, Australia, Japan, Monaco and Abu Dhabi.",
+    "So three of the first four race weekends are Sprints, and the season ends with back-to-back Sprints.",
+    "In Monaco, Motorsport.com understands there'll be two separate qualifying sessions, on Friday and Saturday.",
+    "F1 says Sprint weekends draw twelve percent more viewers, and seventy-five percent of fans say they add value.",
+    "The Sprint: about 100 kilometres, 30 minutes, points for the top eight.",
+    "Ten Sprints: more action, or too much? Tell me below, and follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "10 SPRINTS IN 2027",
+      "sub": "Even Monaco gets one",
+      "say": "Ten Sprints in 2027. And one of them is at Monaco, where overtaking is famously hard. Why?"
+    },
+    {
+      "kind": "stat",
+      "title": "SPRINT WEEKENDS PER SEASON",
+      "value": "6 TO 10",
+      "sub": "The most ever. 2021: just 3",
+      "say": "F1 confirmed it: Sprint weekends jump from six to ten, the most ever. Back in 2021, there were three."
+    },
+    {
+      "kind": "stat",
+      "shot": "new5",
+      "title": "FIRST-EVER SPRINTS",
+      "value": "5 TRACKS",
+      "sub": "Bahrain, Australia, Japan, Monaco, Abu Dhabi",
+      "say": "Five tracks get their first Sprint: Bahrain, Australia, Japan, Monaco and Abu Dhabi."
+    },
+    {
+      "kind": "stat",
+      "shot": "lights",
+      "title": "FIRST 4 RACE WEEKENDS",
+      "value": "3 SPRINTS",
+      "sub": "And back-to-back Sprints to end the season",
+      "value_colour": [
+        255,
+        128,
+        0
+      ],
+      "say": "So three of the first four race weekends are Sprints, and the season ends with back-to-back Sprints."
+    },
+    {
+      "kind": "stat",
+      "shot": "quali",
+      "title": "MONACO, 4-6 JUNE",
+      "value": "2 QUALIFYING",
+      "sub": "Friday and Saturday, Motorsport.com understands",
+      "value_colour": [
+        255,
+        214,
+        0
+      ],
+      "say": "In Monaco, Motorsport.com understands there'll be two separate qualifying sessions, on Friday and Saturday."
+    },
+    {
+      "kind": "stat",
+      "shot": "viewers",
+      "title": "F1'S REASON",
+      "value": "+12% VIEWERS",
+      "sub": "On Sprint weekends, F1 says. 75% of fans back Sprints",
+      "say": "F1 says Sprint weekends draw twelve percent more viewers, and seventy-five percent of fans say they add value."
+    },
+    {
+      "kind": "stat",
+      "shot": "hold",
+      "title": "THE SPRINT",
+      "value": "100 KM",
+      "sub": "About 30 minutes. Points: 8 down to 1 for the top 8",
+      "say": "The Sprint: about 100 kilometres, 30 minutes, points for the top eight."
+    },
+    {
+      "kind": "cta",
+      "title": "MORE ACTION OR TOO MUCH?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "Ten Sprints: more action, or too much? Tell me below, and follow F1 DataBox."
+    }
+  ],
+  "bars": [
+    {
+      "label": "2021",
+      "value": "3",
+      "frac": 0.3,
+      "colour": [
+        230,
+        230,
+        235
+      ]
+    },
+    {
+      "label": "2023-26",
+      "value": "6",
+      "frac": 0.6,
+      "colour": [
+        230,
+        230,
+        235
+      ]
+    },
+    {
+      "label": "2027",
+      "value": "10",
+      "frac": 1.0,
+      "colour": [
+        0,
+        217,
+        255
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "name": "new5",
+      "type": "text",
+      "text": "5 NEW",
+      "colours": [
+        [
+          0,
+          217,
+          255
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "lights",
+      "type": "lights",
+      "frames": 40
+    },
+    {
+      "name": "quali",
+      "type": "text",
+      "text": "X2",
+      "colours": [
+        [
+          255,
+          214,
+          0
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "viewers",
+      "type": "text",
+      "text": "+12",
+      "colours": [
+        [
+          230,
+          230,
+          235
+        ]
+      ],
+      "frames": 40
+    }
+  ]
+}
