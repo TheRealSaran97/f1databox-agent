@@ -1,0 +1,24 @@
+{
+  "kind": "daily",
+  "post_type": "explained",
+  "headline": "Honda's 2027 fix: Aston Martin lost 2+ seconds a lap",
+  "scene": "text",
+  "scene_text": "2 SEC",
+  "scene_colours": [
+    [
+      0,
+      217,
+      255
+    ]
+  ],
+  "accent": [
+    0,
+    217,
+    255
+  ],
+  "season": 2027,
+  "post_at": "2027-01-02T19:40",
+  "made_by": "creative",
+  "canva_design": "DAHfeLgbt2c",
+  "cover_download": "https://export-download.canva.com/gbt2c/DAHfeLgbt2c/-1/0/0001-3c4a204626584f22b8d6ade9d41c1ebd.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAQYCGKMUHUDZHV36Y%2F20270102%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20270102T013844Z&X-Amz-Expires=30286&X-Amz-Signature=9813a584bc20259bb81468c8f1e22e48ad5777eea49405d91bab9a8c802003df&X-Amz-SignedHeaders=host%3Bx-amz-expected-bucket-owner&response-expires=Sat%2C%2002%20Jan%202027%2010%3A03%3A30%20GMT"
+}
