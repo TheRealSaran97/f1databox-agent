@@ -1,0 +1,143 @@
+{
+  "lines": [
+    "More than two seconds a lap, on the straights alone. That's what Fernando Alonso says Honda's engine cost him in Las Vegas.",
+    "Aston Martin's 2026, in Adrian Newey's first car for the team: seven points all season, all scored by Alonso. Tenth in the constructors'.",
+    "Lance Stroll retired fourteen times, equalling the record for a single season.",
+    "Honda's chief engineer says the weak point is combustion, so the 2027 engine focuses there.",
+    "And the FIA's catch-up rules give Honda two extra engine upgrades for 2027.",
+    "For round one in Bahrain, Orihara says be realistic. The big step is planned around race eight.",
+    "Can Honda and Aston Martin turn it around in 2027? Tell me below, and follow F1 DataBox."
+  ],
+  "beats": [
+    {
+      "kind": "hook",
+      "title": "2+ SECONDS A LAP",
+      "sub": "Lost on the straights alone, says Alonso",
+      "say": "More than two seconds a lap, on the straights alone. That's what Fernando Alonso says Honda's engine cost him in Las Vegas."
+    },
+    {
+      "kind": "stat",
+      "title": "ASTON MARTIN 2026 POINTS",
+      "value": "7 POINTS",
+      "sub": "All by Alonso. 10th in the constructors'",
+      "say": "Aston Martin's 2026, in Adrian Newey's first car for the team: seven points all season, all scored by Alonso. Tenth in the constructors'."
+    },
+    {
+      "kind": "stat",
+      "shot": "dnf",
+      "title": "LANCE STROLL, 2026",
+      "value": "14 DNFs",
+      "sub": "Equals the record for one season",
+      "value_colour": [
+        255,
+        70,
+        70
+      ],
+      "say": "Lance Stroll retired fourteen times, equalling the record for a single season."
+    },
+    {
+      "kind": "stat",
+      "shot": "engine",
+      "title": "HONDA'S WEAK POINT",
+      "value": "COMBUSTION",
+      "sub": "Honda's chief engineer Shintaro Orihara",
+      "say": "Honda's chief engineer says the weak point is combustion, so the 2027 engine focuses there."
+    },
+    {
+      "kind": "stat",
+      "shot": "aduo",
+      "title": "FIA CATCH-UP RULES",
+      "value": "+2 UPGRADES",
+      "sub": "Extra engine upgrades for Honda in 2027",
+      "say": "And the FIA's catch-up rules give Honda two extra engine upgrades for 2027."
+    },
+    {
+      "kind": "stat",
+      "shot": "r8",
+      "title": "THE PLAN",
+      "value": "RACE 8",
+      "sub": "Round 1: \"we should be realistic\" (Orihara)",
+      "value_colour": [
+        255,
+        214,
+        0
+      ],
+      "say": "For round one in Bahrain, Orihara says be realistic. The big step is planned around race eight."
+    },
+    {
+      "kind": "cta",
+      "title": "CAN HONDA FIX IT IN 2027?",
+      "sub": "FOLLOW @F1.DATABOX",
+      "say": "Can Honda and Aston Martin turn it around in 2027? Tell me below, and follow F1 DataBox."
+    }
+  ],
+  "bars": [
+    {
+      "label": "ALONSO",
+      "value": "7",
+      "frac": 1.0,
+      "colour": [
+        0,
+        217,
+        255
+      ]
+    },
+    {
+      "label": "STROLL",
+      "value": "0",
+      "frac": 0.02,
+      "colour": [
+        230,
+        230,
+        235
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "name": "dnf",
+      "type": "text",
+      "text": "14",
+      "colours": [
+        [
+          255,
+          70,
+          70
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "engine",
+      "type": "engine",
+      "heat": "cold",
+      "frames": 40
+    },
+    {
+      "name": "aduo",
+      "type": "text",
+      "text": "+2",
+      "colours": [
+        [
+          0,
+          217,
+          255
+        ]
+      ],
+      "frames": 40
+    },
+    {
+      "name": "r8",
+      "type": "text",
+      "text": "R8",
+      "colours": [
+        [
+          255,
+          214,
+          0
+        ]
+      ],
+      "frames": 40
+    }
+  ]
+}
